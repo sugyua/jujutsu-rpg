@@ -1,0 +1,76 @@
+name: Native iPhone prototype
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'project.godot'
+      - 'scenes/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'export_presets.cfg'
+      - '.github/workflows/native-ios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test-and-build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Godot and export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          BASE=https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable
+          curl -fsSL --retry 3 "$BASE/Godot_v4.4.1-stable_macos.universal.zip" -o "$RUNNER_TEMP/godot.zip"
+          ditto -x -k "$RUNNER_TEMP/godot.zip" "$RUNNER_TEMP/godot"
+          GODOT="$RUNNER_TEMP/godot/Godot.app/Contents/MacOS/Godot"
+          test -x "$GODOT"
+          echo "GODOT=$GODOT" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 "$BASE/Godot_v4.4.1-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.zip"
+          unzip -q "$RUNNER_TEMP/templates.zip" -d "$RUNNER_TEMP/godot-templates"
+          TARGET="$HOME/Library/Application Support/Godot/export_templates/4.4.1.stable"
+          mkdir -p "$TARGET"
+          mv "$RUNNER_TEMP/godot-templates/templates/"* "$TARGET/"
+      - name: Import and validate RPG scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT" --headless --path . --editor --import --quit 2>&1 | tee "$RUNNER_TEMP/import.log"
+          ! grep -E 'SCRIPT ERROR:|Parse Error:' "$RUNNER_TEMP/import.log"
+          "$GODOT" --headless --path . --script res://tests/test_rpg.gd
+          "$GODOT" --headless --path . --quit-after 120 2>&1 | tee "$RUNNER_TEMP/smoke.log"
+          ! grep -E 'SCRIPT ERROR:|Parse Error:' "$RUNNER_TEMP/smoke.log"
+      - name: Generate native Xcode project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p builds/ios
+          "$GODOT" --headless --path . --export-release iOS builds/ios/JujutsuRPG.ipa 2>&1 | tee "$RUNNER_TEMP/export.log"
+          test -d builds/ios/JujutsuRPG.xcodeproj
+      - name: Compile unsigned arm64 device app
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -project builds/ios/JujutsuRPG.xcodeproj -target JujutsuRPG -configuration Release -sdk iphoneos -arch arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/device-app" build
+          APP="$RUNNER_TEMP/device-app/JujutsuRPG.app"
+          test -d "$APP"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
+          EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          lipo -verify_arch arm64 "$APP/$EXEC"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" builds/artifacts
+          ditto "$APP" "$RUNNER_TEMP/ipa/Payload/JujutsuRPG.app"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/builds/artifacts/JujutsuRPG-iOS-0.0.1-unsigned.ipa" Payload)
+          unzip -tq builds/artifacts/JujutsuRPG-iOS-0.0.1-unsigned.ipa
+          shasum -a 256 builds/artifacts/*.ipa > builds/artifacts/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JujutsuRPG-iOS-0.0.1-unsigned
+          path: builds/artifacts/
+          if-no-files-found: error
+          retention-days: 14

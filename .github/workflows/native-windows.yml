@@ -1,14 +1,5 @@
 name: Native Windows prototype
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'project.godot'
-      - 'scenes/**'
-      - 'scripts/**'
-      - 'tests/**'
-      - 'export_presets.cfg'
-      - '.github/workflows/native-windows.yml'
   workflow_dispatch:
 permissions:
   contents: read

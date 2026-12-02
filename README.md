@@ -2,6 +2,9 @@
 
 Action RPG 2D nativo para Windows e iPhone, inspirado em Destinia. Projeto de fã, não oficial. Não contém APK, biblioteca ARM, sprites ou áudio extraídos dos jogos/anime.
 
+## Testar primeiro no iPhone
+O iPhone é a plataforma prioritária. Consulte [instalação e checklist](docs/IOS_TEST.md) e [Actions](https://github.com/sugyua/jujutsu-rpg/actions). O IPA depende de build bem-sucedido e assinatura pessoal. Windows é mantido como alvo secundário, com build manual.
+
 ## Executar no PC
 1. Instale Godot 4.4.1 (editor padrão, sem .NET): https://godotengine.org/download/archive/4.4.1-stable/
 2. Clone este repositório ou baixe o ZIP de código.

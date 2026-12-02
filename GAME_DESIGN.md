@@ -6,6 +6,7 @@ Status: v0.0.1 — protótipo técnico iniciado; compilação e testes físicos 
 Action RPG 2D em pixel art, com combate em tempo real e exploração em perspectiva superior, inspirado na experiência de Destinia (Gamevil). Desenvolver código e recursos originais, sem reutilizar código ou arquivos proprietários de Destinia.
 
 ## Decisões confirmadas
+- iPhone First: iOS é plataforma primária de testes e refinamento; Windows é secundário, mantendo o mesmo código e cross-save.
 - Protagonista fixo: Yuji Itadori.
 - Referência de jogabilidade: Destinia (Gamevil); prioridade para Action RPG clássico, não jogo de luta ou arena.
 - Núcleo obrigatório: experiência e níveis, distribuição de atributos, loot, equipamentos, feitiços, ouro e poções. A progressão e a exploração devem preservar a sensação de Destinia.
@@ -105,3 +106,6 @@ O projeto é uma adaptação de fã não oficial. Não incluir arquivos extraíd
 - Código nativo compartilhado, arte geométrica temporária, sem ARM/Unicorn ou Web. Lógica RPG adaptada de forma independente; sem copiar assets proprietários.
 - Layout provisório privilegia os controles do Destinia já existentes: L1/R1 (HP/EA), analógico direito esquerda/direita (dois feitiços), Cruz/A (ataque), Quadrado/X (pesado), Círculo/B (esquiva), Triângulo/Y (bolsa/comércio). Menu/Options e Create/View quando expostos pelo sistema. Substitui o mapeamento proposto anterior apenas para esta demo; remapeamento, quatro feitiços e domínio continuam pendentes.
 - Testes de lógica e save incluídos, pendentes de execução. Cross-save, iOS assinado, arte definitiva e campanha ainda não implementados.
+
+## Validação iPhone First
+Priorizar IPA nativo e GameSir X5 Lite antes da versão Windows. Pipeline macOS/Xcode com build arm64 não assinado para instalação pessoal; Windows por execução manual. Checklist em docs/IOS_TEST.md. iOS 16+ com Mobile/Metal como alvo inicial; confirmar desempenho em aparelho real. Não implica build ou instalação concluídos.
