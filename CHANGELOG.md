@@ -5,4 +5,6 @@
 - Lógica RPG independente: experiência, níveis, atributos, feitiços, loot, equipamento, ouro e poções.
 - Save local versionado com cópia de segurança e testes de lógica.
 - Arte temporária desenhada pelo jogo. Sem recursos proprietários extraídos.
-- Pendente: validação em Godot, builds Windows/iOS, controles reais, arte definitiva e Google Drive.
+- CI Windows inicial aprovado; iOS importação, testes e smoke aprovados, exportação Xcode falhou. Ver CONTINUAR.md.
+- iPhone First, pipeline nativo iOS, fonte SideStore/AltStore vazia, documentação de instalação e retomada.
+- Pendente: corrigir exportação iOS, testes físicos, distribuição, arte definitiva e Google Drive.

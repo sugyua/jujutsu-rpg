@@ -2,6 +2,9 @@
 
 Action RPG 2D nativo para Windows e iPhone, inspirado em Destinia. Projeto de fã, não oficial. Não contém APK, biblioteca ARM, sprites ou áudio extraídos dos jogos/anime.
 
+## Retomar desenvolvimento
+Leia [CONTINUAR.md](CONTINUAR.md) para o estado do projeto, decisões, links dos builds e próximas tarefas. [AGENTS.md](AGENTS.md) orienta novas sessões de desenvolvimento.
+
 ## Testar primeiro no iPhone
 O iPhone é a plataforma prioritária. Consulte [instalação e checklist](docs/IOS_TEST.md) e [Actions](https://github.com/sugyua/jujutsu-rpg/actions). O IPA depende de build bem-sucedido e assinatura pessoal. Windows é mantido como alvo secundário, com build manual.
 
@@ -33,7 +36,7 @@ Black Flash: acertar um segundo ataque quando o aviso aparecer após o primeiro 
 - Sem versão Web e sem emulação. O mesmo projeto Godot será usado nos exports nativos.
 - A lógica foi escrita para o novo projeto, tomando como referência o modelo de XP e controles do Destinia existente; não foi copiado o motor ARM.
 - Sem cross-save Google Drive nesta versão; iOS ainda exige exportação Xcode, assinatura e testes no aparelho. Nenhum IPA ou EXE pré-compilado está incluído.
-- Ainda não validado no Godot/controles físicos no momento do commit inicial. Consulte o status de CI quando disponível.
+- CI Windows inicial passou; testes de lógica e smoke na execução iOS passaram, mas exportação Xcode falhou. Nenhum IPA ou teste físico confirmado. Consulte CONTINUAR.md e Actions.
 
 ## Testes
 `godot --headless --path . --editor --import --quit`
