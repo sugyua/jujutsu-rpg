@@ -8,6 +8,8 @@ Action RPG 2D em pixel art, com combate em tempo real e exploração em perspect
 ## Decisões confirmadas
 - Protagonista fixo: Yuji Itadori.
 - Referência de jogabilidade: Destinia.
+- Plataformas obrigatórias: Windows (PC) e iOS (iPhone), com código-fonte compartilhado e paridade de progressão.
+- Cross-save obrigatório: mesma conta Google, mesmo progresso no Google Drive, com salvamento local quando offline.
 - Três categorias de inimigos:
   1. Espíritos amaldiçoados: criaturas originadas de emoções negativas.
   2. Usuários de maldições: humanos que empregam jujutsu para fins hostis/criminosos.
@@ -23,7 +25,19 @@ Action RPG 2D em pixel art, com combate em tempo real e exploração em perspect
 - Graus de inimigos: 4, 3, 2, semigrau 1, 1 e especial; níveis e dificuldade são atributos de gameplay separados.
 - Enciclopédia Jujutsu: categoria, grau, técnicas e recompensas dos inimigos.
 - New Game+ e personagens adicionais somente após a campanha principal estar consolidada.
-- Motor proposto: Godot 4 / GDScript; PC inicialmente, com controles adaptáveis a Android e iOS. Exportação iOS requer ambiente de build apropriado.
+- Motor proposto: Godot 4 / GDScript; Windows e iOS desde o início; Android é expansão opcional. Controles por teclado, mouse, gamepad e toque; interface adaptável a telas e áreas seguras. Exportação nativa iOS exige macOS/Xcode (runner macOS no GitHub Actions é opção proposta) e assinatura apropriada.
+
+## Arquitetura de cross-save (proposta técnica)
+- Google Drive API v3, pasta privada appDataFolder e escopo mínimo drive.appdata. Usar o mesmo projeto Google Cloud com clientes OAuth distintos para desktop e iOS; validar interoperabilidade com a mesma conta em aparelhos reais.
+- Desktop: OAuth no navegador do sistema com PKCE e retorno loopback; iOS: Google Sign-In/SDK nativo via integração Godot. Nunca incluir tokens, credenciais privadas ou chaves de assinatura no repositório público.
+- Save JSON versionado com ID do perfil, revisão, checkpoint/mapa, XP, nível, atributos, habilidades, inventário, equipamentos, moedas, missões e estado dos chefões. Preferências de controles e gráficos ficam locais.
+- Escrita local atômica, backups rotativos, validação do conteúdo e migração de esquema. Campanha funciona offline; fila persistente de alterações para sincronizar ao reconectar.
+- Sincronizar ao entrar, carregar, em checkpoints e periodicamente; tentar ao pausar/sair, sem depender exclusivamente desse evento. Indicar estado da sincronização e permitir sincronização manual.
+- Comparar revisão remota e revisão-base local antes de publicar. Se ambas divergirem, preservar os dois saves e pedir ao jogador qual deseja usar; não sobrescrever silenciosamente nem mesclar moedas/itens automaticamente. Serializar operações locais, detectar escritas concorrentes na medida suportada pela API e testar conflitos. Uso simultâneo não é multiplayer.
+- Credenciais e tokens protegidos pelo armazenamento seguro do sistema (Keychain no iOS, Credential Manager/DPAPI no Windows); logout preserva cópia local separada por perfil.
+- Critérios de aceite: jogar no PC e continuar no iPhone, fazer caminho inverso, jogar offline e sincronizar depois, testar conflito, falha de rede, troca de conta, restauração e compatibilidade entre versões.
+- Pré-requisitos: configurar projeto Google Cloud, habilitar Drive API, consentimento OAuth e clientes desktop/iOS. Configurar bundle ID e assinatura Apple, método de instalação e pipeline de build macOS. Nenhuma credencial ou integração está configurada nesta fase.
+- Referências: https://developers.google.com/workspace/drive/api/guides/appdata ; https://developers.google.com/identity/protocols/oauth2/native-app ; https://developers.google.com/identity/sign-in/ios/api-access ; https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_ios.html
 
 ## Primeira versão jogável (meta proposta)
 - Yuji com movimentação, combo básico, esquiva, Punho Divergente e Black Flash.
@@ -32,12 +46,12 @@ Action RPG 2D em pixel art, com combate em tempo real e exploração em perspect
 - Implementar em etapas e testar cada sistema antes de aumentar o escopo.
 
 ## Ordem de implementação
-1. Projeto Godot, cena de teste, entradas e câmera.
+1. Projeto Godot, cena de teste, entradas multiplataforma, câmera e contrato do save local.
 2. Controlador de Yuji, combate e estados de animação.
 3. Inimigos orientados a dados com as três categorias.
 4. Vida, energia, experiência, loot e interface.
 5. Habilidades e progressão.
-6. Mapas, missões, chefões e salvamento.
+6. Mapas, missões, chefões, checkpoints e integração Google Drive (validar cross-save cedo, antes de expandir a campanha).
 7. Recursos visuais e áudio originais, testes e exportações.
 
 ## Direitos e publicação
