@@ -1,0 +1,11 @@
+/.godot/
+/builds/
+/export/
+/*.ipa
+/*.pck
+/*.exe
+*.keystore
+*.p12
+*.mobileprovision
+.env
+credentials*.json
