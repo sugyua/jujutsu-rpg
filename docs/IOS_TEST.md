@@ -19,3 +19,10 @@ iOS é a plataforma primária de validação; Windows permanece suportado e buil
 - [ ] Registrar modelo do iPhone, iOS e problemas encontrados.
 
 Build, assinatura, instalação e testes físicos ainda não confirmados. Google Drive continua pendente; somente save local neste protótipo. Arte provisória. Nenhum APK ou recurso original de terceiros é incluído. Não publicar builds contendo propriedade intelectual de terceiros sem autorização.
+
+## Atualizações sem computador — SideStore / AltStore Classic
+- Priorizar SideStore com LocalDevVPN. iLoader apenas para configuração inicial ou reparo, se necessário. Renovar assinatura antes do vencimento (normalmente 7 dias para conta gratuita). AltStore Classic 2.3+ oferece Remote AltServer via configuração própria; versões antigas precisam de AltServer local.
+- Fonte planejada: https://raw.githubusercontent.com/sugyua/jujutsu-rpg/main/source.json . A fonte existe, mas começa com apps vazio: nenhum IPA publicado. Não confundir artefato temporário de Actions com URL estável de download.
+- Para distribuição autorizada: publicar IPA testado em release HTTPS com acesso direto, ícone original, tamanho real, SHA-256, versão e build do Info.plist, permissões reais quando exigidas. Atualizar source.json com versões mais novas primeiro somente após confirmar que o arquivo está acessível. Não publicar automaticamente cada commit; promover builds aprovados. Manter identificador efetivo e conta ao atualizar.
+- Como o jogo é uma adaptação de fã, publicação pública dos binários depende da revisão de direitos. Se o uso ficar pessoal, usar hospedagem privada compatível com download direto autenticado ou importar IPA no SideStore pelo iPhone a partir do artefato privado/autenticado; não colocar tokens em URL pública. Não depende de PC ligado nem de navegador para jogar.
+- Referências: https://docs.sidestore.io/docs/installation/prerequisites.html ; https://docs.sidestore.io/docs/faq.html ; https://faq.altstore.io/developers/make-a-source ; https://faq.altstore.io/developers/updating-apps

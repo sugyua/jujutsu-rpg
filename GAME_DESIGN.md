@@ -109,3 +109,6 @@ O projeto é uma adaptação de fã não oficial. Não incluir arquivos extraíd
 
 ## Validação iPhone First
 Priorizar IPA nativo e GameSir X5 Lite antes da versão Windows. Pipeline macOS/Xcode com build arm64 não assinado para instalação pessoal; Windows por execução manual. Checklist em docs/IOS_TEST.md. iOS 16+ com Mobile/Metal como alvo inicial; confirmar desempenho em aparelho real. Não implica build ou instalação concluídos.
+
+## Distribuição iOS
+Atualizações e renovação diretamente pelo iPhone são prioridade. Preferir SideStore/LocalDevVPN ou AltStore Classic com Remote AltServer configurado; sem exigir PC ligado no uso rotineiro. Fonte JSON inicial vazia; publicar apenas builds validados e autorizados, com URL estável e versão/build únicos. Instalação e assinatura ainda pendentes. Consulte docs/IOS_TEST.md.
