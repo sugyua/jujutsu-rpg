@@ -7,7 +7,8 @@ Action RPG 2D em pixel art, com combate em tempo real e exploração em perspect
 
 ## Decisões confirmadas
 - Protagonista fixo: Yuji Itadori.
-- Referência de jogabilidade: Destinia.
+- Referência de jogabilidade: Destinia (Gamevil); prioridade para Action RPG clássico, não jogo de luta ou arena.
+- Núcleo obrigatório: experiência e níveis, distribuição de atributos, loot, equipamentos, feitiços, ouro e poções. A progressão e a exploração devem preservar a sensação de Destinia.
 - Plataformas obrigatórias: Windows (PC) e iOS (iPhone), com código-fonte compartilhado e paridade de progressão.
 - Controller First obrigatório: experiência completa sem teclado, mouse ou toque; DualSense no Windows e GameSir X5 Lite no iPhone são os controles prioritários.
 - Cross-save obrigatório: mesma conta Google, mesmo progresso no Google Drive, com salvamento local quando offline.
@@ -27,6 +28,30 @@ Action RPG 2D em pixel art, com combate em tempo real e exploração em perspect
 - Enciclopédia Jujutsu: categoria, grau, técnicas e recompensas dos inimigos.
 - New Game+ e personagens adicionais somente após a campanha principal estar consolidada.
 - Motor proposto: Godot 4 / GDScript; Windows e iOS desde o início; Android é expansão opcional. Gamepad como entrada principal; teclado, mouse e toque são alternativas opcionais. Interface horizontal adaptável a telas e áreas seguras. Exportação nativa iOS exige macOS/Xcode (runner macOS no GitHub Actions é opção proposta) e assinatura apropriada.
+
+## RPG clássico — sistemas centrais
+### Loop de jogo
+Explorar mapas conectados, receber missões de NPCs, enfrentar inimigos em tempo real, obter XP/ouro/loot, equipar ou vender itens, comprar poções, melhorar atributos e feitiços, enfrentar chefões e desbloquear novas regiões. Permitir revisitar áreas e farmar inimigos. Variar objetivos para evitar repetição excessiva.
+### Progressão
+- XP por combate e missões; curva crescente configurável. Nível máximo 100 e 3 pontos de atributo + 1 ponto de habilidade por nível são propostas de balanceamento, não valores fechados.
+- Atributos propostos: Força (dano físico), Agilidade (velocidade, esquiva e crítico), Vitalidade (HP e resistência), Energia Amaldiçoada (reserva e poder de feitiços), Controle Amaldiçoado (eficiência e regeneração).
+- Feitiços ativos, passivas, buffs e efeitos de estado; custo de energia, recarga, requisitos narrativos/nível e aprimoramentos. Quatro atalhos de feitiços equipáveis no controle, mais domínio e ataques básicos. Builds de combate físico, energia/alma e técnicas inatas, sem trocar o protagonista.
+- Graus de feiticeiro como progressão narrativa separada do nível numérico e da raridade do equipamento.
+### Loot e equipamento
+- Tabelas de drop orientadas a dados por inimigo, região e chefão: ouro, equipamentos, materiais, poções. XP é concedida separadamente. Pesos, níveis mínimos, propriedades fixas e afixos aleatórios; loot especial de chefões.
+- Raridades propostas, condicionadas à queda de equipamento: comum 55%, incomum 25%, raro 12%, épico 6%, lendário 1,8%, grau especial 0,2%. Valores de teste, tabelas próprias para chefões; probabilidade de cair equipamento é independente.
+- Slots iniciais propostos: uniforme, luvas/arma amaldiçoada, botas, proteção, amuleto e anel. Comparar atributos, equipar, desequipar, vender, empilhar consumíveis e materiais, ordenar e filtrar. Bolsa inicial de 40 slots é proposta.
+- Equipamentos alteram aparência do sprite quando houver recursos visuais disponíveis; implementar camadas de vestimenta e arma compatíveis com animações. Não bloquear protótipo por falta de arte.
+- Fabricar, combinar, aprimorar e desmontar itens em sistema inspirado no item-construct de Destinia; evitar monetização ou RNG pago no projeto inicial.
+### Economia e consumíveis
+- Ouro (G) como moeda de gameplay, obtido de inimigos, missões e vendas; gasto em poções, equipamentos, materiais e melhorias. NPCs comerciantes com compra/venda e estoque por região.
+- Poções de HP e de energia amaldiçoada (pequena/média/grande), antídotos e consumíveis de buff são propostas; empilhamento, atalhos D-pad, recarga de consumo para balanceamento. Poções são adaptação de RPG, não regra do cânone.
+- Sem compras com dinheiro real necessárias para evolução. Valores, curvas e custos em dados editáveis para balanceamento.
+### UI e persistência
+- HUD com HP, energia, XP, nível, ouro, habilidades e recargas; mensagens de ganho de XP/ouro e destaque de drops raros. Menus de personagem, inventário, técnicas, missões, mapa, comércio e fabricação navegáveis pelo gamepad.
+- Persistir XP, nível, atributos/pontos disponíveis, habilidades, equipamentos/afixos, inventário, ouro, consumíveis, progresso e checkpoints no save local e Google Drive; IDs únicos de instância para equipamentos e operações de recompensa atômicas.
+- Critério inicial: derrotar inimigo, receber XP e loot, subir de nível, distribuir ponto, melhorar feitiço, equipar item, consumir poção, comprar/vender e restaurar progresso sem perda/duplicação.
+- Referências de Destinia: https://www.gamespress.com/GAMEVIL-Debuts-New-Action-RPG-Title-DESTINIA-on-the-App-Store ; https://operationrainfall.com/2013/02/02/games-of-the-past-review-destinia/
 
 ## Controles — Controller First
 Requisito confirmado: DualSense no Windows (USB/Bluetooth) e GameSir X5 Lite no iPhone (USB-C, suporte nativo). Todo o jogo, inclusive login na medida permitida pela interface do sistema, menus, diálogos, inventário, árvore de habilidades e seleção de saves, deve ser navegável por gamepad. O navegador/consentimento Google ou diálogos do sistema podem exigir toque ou mouse.
@@ -54,7 +79,7 @@ Requisito confirmado: DualSense no Windows (USB/Bluetooth) e GameSir X5 Lite no 
 
 ## Primeira versão jogável (meta proposta)
 - Yuji com movimentação, combo básico, esquiva, Punho Divergente e Black Flash.
-- Um mapa de teste com colisões, inimigos, HUD de vida/energia e experiência.
+- Um mapa de teste com colisões, inimigos, HUD de vida/energia e experiência, loot, ouro, inventário/equipamentos, poções, pontos de atributos e feitiços, e NPC comerciante simples.
 - Depois: três mapas, seis tipos de inimigos, dois chefões, oito habilidades e nível máximo 20.
 - Implementar em etapas e testar cada sistema antes de aumentar o escopo.
 
@@ -62,8 +87,8 @@ Requisito confirmado: DualSense no Windows (USB/Bluetooth) e GameSir X5 Lite no 
 1. Projeto Godot, cena de teste, entradas multiplataforma, câmera e contrato do save local.
 2. Controlador de Yuji, combate e estados de animação.
 3. Inimigos orientados a dados com as três categorias.
-4. Vida, energia, experiência, loot e interface.
-5. Habilidades e progressão.
+4. Vida, energia, experiência, atributos, loot, ouro, poções, equipamentos, inventário e interface.
+5. Feitiços ativos/passivos, progressão e comércio; fabricação após o núcleo jogável.
 6. Mapas, missões, chefões, checkpoints e integração Google Drive (validar cross-save cedo, antes de expandir a campanha).
 7. Recursos visuais e áudio originais, testes e exportações.
 
