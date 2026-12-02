@@ -9,6 +9,7 @@ Action RPG 2D em pixel art, com combate em tempo real e exploração em perspect
 - Protagonista fixo: Yuji Itadori.
 - Referência de jogabilidade: Destinia.
 - Plataformas obrigatórias: Windows (PC) e iOS (iPhone), com código-fonte compartilhado e paridade de progressão.
+- Controller First obrigatório: experiência completa sem teclado, mouse ou toque; DualSense no Windows e GameSir X5 Lite no iPhone são os controles prioritários.
 - Cross-save obrigatório: mesma conta Google, mesmo progresso no Google Drive, com salvamento local quando offline.
 - Três categorias de inimigos:
   1. Espíritos amaldiçoados: criaturas originadas de emoções negativas.
@@ -25,7 +26,19 @@ Action RPG 2D em pixel art, com combate em tempo real e exploração em perspect
 - Graus de inimigos: 4, 3, 2, semigrau 1, 1 e especial; níveis e dificuldade são atributos de gameplay separados.
 - Enciclopédia Jujutsu: categoria, grau, técnicas e recompensas dos inimigos.
 - New Game+ e personagens adicionais somente após a campanha principal estar consolidada.
-- Motor proposto: Godot 4 / GDScript; Windows e iOS desde o início; Android é expansão opcional. Controles por teclado, mouse, gamepad e toque; interface adaptável a telas e áreas seguras. Exportação nativa iOS exige macOS/Xcode (runner macOS no GitHub Actions é opção proposta) e assinatura apropriada.
+- Motor proposto: Godot 4 / GDScript; Windows e iOS desde o início; Android é expansão opcional. Gamepad como entrada principal; teclado, mouse e toque são alternativas opcionais. Interface horizontal adaptável a telas e áreas seguras. Exportação nativa iOS exige macOS/Xcode (runner macOS no GitHub Actions é opção proposta) e assinatura apropriada.
+
+## Controles — Controller First
+Requisito confirmado: DualSense no Windows (USB/Bluetooth) e GameSir X5 Lite no iPhone (USB-C, suporte nativo). Todo o jogo, inclusive login na medida permitida pela interface do sistema, menus, diálogos, inventário, árvore de habilidades e seleção de saves, deve ser navegável por gamepad. O navegador/consentimento Google ou diálogos do sistema podem exigir toque ou mouse.
+- Usar InputMap do Godot com ações semânticas independentes do hardware. Detectar conexão/desconexão, aplicar deadzone configurável, permitir remapeamento e mostrar glifos do controle. Não pressupor que todo iOS identifica a marca exata; oferecer seleção manual do layout.
+- Movimento analógico, controle de direção de ataque, troca/trava de alvo, foco visual de menus, navegação por D-pad e analógico, confirmação e retorno consistentes.
+- Pausar em desconexão durante combate; restaurar controle sem perder progresso. Suporte a vibração somente quando hardware e API permitirem. Não exigir vibração, gatilhos adaptativos, touchpad ou giroscópio para jogar.
+- HUD sem controles touch permanentes enquanto gamepad estiver ativo. Preferências de mapeamento e glifos ficam locais.
+- Mapeamento inicial proposto (DualSense / GameSir, sujeito a teste): analógico esquerdo movimento; direito seleção de alvo; Cross/A ataque básico; Square/X ataque pesado; Circle/B esquiva; Triangle/Y interação; L1/LB habilidade 1; R1/RB habilidade 2; L2/LT habilidade 3; R2/RT habilidade 4; R3/RS travar alvo; L2+R2/LT+RT domínio; D-pad consumíveis; Create/View inventário; Options/Menu pausa.
+- Para evitar disparar habilidades 3/4 ao ativar o domínio, implementar reconhecimento de combinação com janela curta configurável, prioridade do acorde e teste de latência. Remapeamento deve oferecer alternativas.
+- Black Flash por janela temporal do ataque durante combos; não exige botão extra.
+- Critérios de aceite: completar uma missão e navegar em todos os menus com cada controle real; verificar identificação, eixos, botões, combinações, reconexão e troca de dispositivo; testar no iPhone físico em modo paisagem. O mapeamento ainda não foi testado.
+- Referências: https://docs.godotengine.org/en/stable/tutorials/inputs/controllers_gamepads_joysticks.html ; https://gamesir.com/support/manuals/gamesir-x5-lite
 
 ## Arquitetura de cross-save (proposta técnica)
 - Google Drive API v3, pasta privada appDataFolder e escopo mínimo drive.appdata. Usar o mesmo projeto Google Cloud com clientes OAuth distintos para desktop e iOS; validar interoperabilidade com a mesma conta em aparelhos reais.
