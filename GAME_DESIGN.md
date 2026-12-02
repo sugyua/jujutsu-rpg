@@ -9,7 +9,7 @@ Action RPG 2D em pixel art, com combate em tempo real e exploração em perspect
 - Protagonista fixo: Yuji Itadori.
 - Referência de jogabilidade: Destinia (Gamevil); prioridade para Action RPG clássico, não jogo de luta ou arena.
 - Núcleo obrigatório: experiência e níveis, distribuição de atributos, loot, equipamentos, feitiços, ouro e poções. A progressão e a exploração devem preservar a sensação de Destinia.
-- Plataformas obrigatórias: Windows (PC) e iOS (iPhone), com código-fonte compartilhado e paridade de progressão.
+- Plataformas obrigatórias e exclusivas do escopo atual: aplicativo nativo Windows (PC) e aplicativo nativo iOS (iPhone), com código-fonte compartilhado e paridade de progressão. Sem versão web, PWA, jogo no navegador, WebView/WKWebView como motor de jogo ou hospedagem web do cliente. O navegador do sistema pode ser usado exclusivamente quando necessário para autenticação Google.
 - Controller First obrigatório: experiência completa sem teclado, mouse ou toque; DualSense no Windows e GameSir X5 Lite no iPhone são os controles prioritários.
 - Cross-save obrigatório: mesma conta Google, mesmo progresso no Google Drive, com salvamento local quando offline.
 - Três categorias de inimigos:
@@ -27,7 +27,7 @@ Action RPG 2D em pixel art, com combate em tempo real e exploração em perspect
 - Graus de inimigos: 4, 3, 2, semigrau 1, 1 e especial; níveis e dificuldade são atributos de gameplay separados.
 - Enciclopédia Jujutsu: categoria, grau, técnicas e recompensas dos inimigos.
 - New Game+ e personagens adicionais somente após a campanha principal estar consolidada.
-- Motor proposto: Godot 4 / GDScript; Windows e iOS desde o início; Android é expansão opcional. Gamepad como entrada principal; teclado, mouse e toque são alternativas opcionais. Interface horizontal adaptável a telas e áreas seguras. Exportação nativa iOS exige macOS/Xcode (runner macOS no GitHub Actions é opção proposta) e assinatura apropriada.
+- Motor proposto: Godot 4 / GDScript; Windows e iOS nativos desde o início; nenhuma versão web planejada. Gamepad como entrada principal; teclado, mouse e toque são alternativas opcionais. Interface horizontal adaptável a telas e áreas seguras. Exportação nativa iOS exige macOS/Xcode (runner macOS no GitHub Actions é opção proposta) e assinatura apropriada.
 
 ## RPG clássico — sistemas centrais
 ### Loop de jogo
@@ -52,6 +52,12 @@ Explorar mapas conectados, receber missões de NPCs, enfrentar inimigos em tempo
 - Persistir XP, nível, atributos/pontos disponíveis, habilidades, equipamentos/afixos, inventário, ouro, consumíveis, progresso e checkpoints no save local e Google Drive; IDs únicos de instância para equipamentos e operações de recompensa atômicas.
 - Critério inicial: derrotar inimigo, receber XP e loot, subir de nível, distribuir ponto, melhorar feitiço, equipar item, consumir poção, comprar/vender e restaurar progresso sem perda/duplicação.
 - Referências de Destinia: https://www.gamespress.com/GAMEVIL-Debuts-New-Action-RPG-Title-DESTINIA-on-the-App-Store ; https://operationrainfall.com/2013/02/02/games-of-the-past-review-destinia/
+
+## Reaproveitamento dos projetos Destinia
+- Referências técnicas permitidas: host Windows C++/SDL2, módulos independentes em common/ e port iOS nativo na branch codex/ios-056-deep-telemetry-b31-20261116 (Build 31, commit 5d3c232e02bf5a1748f4d3a58c5c27e987d36f56). Avaliar testes, controles, regras de RPG e salvamento independente do motor, além do pipeline privado de IPA.
+- Excluir a implementação web/ do Destinia e o aplicativo iOS baseado em WKWebView como bases do novo jogo. Não excluir ou modificar os repositórios anteriores.
+- O uso de Google Drive para cross-save continua obrigatório e não implica uma versão de navegador.
+- Motor definitivo ainda a decidir entre Godot nativo e C++ compartilhado após avaliação de dependências; não incorporar binário ou recursos proprietários do APK ao repositório público.
 
 ## Controles — Controller First
 Requisito confirmado: DualSense no Windows (USB/Bluetooth) e GameSir X5 Lite no iPhone (USB-C, suporte nativo). Todo o jogo, inclusive login na medida permitida pela interface do sistema, menus, diálogos, inventário, árvore de habilidades e seleção de saves, deve ser navegável por gamepad. O navegador/consentimento Google ou diálogos do sistema podem exigir toque ou mouse.
