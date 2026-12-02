@@ -1,6 +1,6 @@
 # Jujutsu RPG — Documento de design
 
-Status: planejamento inicial. Projeto de fã, não oficial. Nome de trabalho: Jujutsu RPG.
+Status: v0.0.1 — protótipo técnico iniciado; compilação e testes físicos pendentes. Projeto de fã, não oficial. Nome de trabalho: Jujutsu RPG.
 
 ## Visão
 Action RPG 2D em pixel art, com combate em tempo real e exploração em perspectiva superior, inspirado na experiência de Destinia (Gamevil). Desenvolver código e recursos originais, sem reutilizar código ou arquivos proprietários de Destinia.
@@ -27,7 +27,7 @@ Action RPG 2D em pixel art, com combate em tempo real e exploração em perspect
 - Graus de inimigos: 4, 3, 2, semigrau 1, 1 e especial; níveis e dificuldade são atributos de gameplay separados.
 - Enciclopédia Jujutsu: categoria, grau, técnicas e recompensas dos inimigos.
 - New Game+ e personagens adicionais somente após a campanha principal estar consolidada.
-- Motor proposto: Godot 4 / GDScript; Windows e iOS nativos desde o início; nenhuma versão web planejada. Gamepad como entrada principal; teclado, mouse e toque são alternativas opcionais. Interface horizontal adaptável a telas e áreas seguras. Exportação nativa iOS exige macOS/Xcode (runner macOS no GitHub Actions é opção proposta) e assinatura apropriada.
+- Motor do protótipo: Godot 4.4.1 / GDScript; Windows e iOS nativos desde o início; nenhuma versão web planejada. Gamepad como entrada principal; teclado, mouse e toque são alternativas opcionais. Interface horizontal adaptável a telas e áreas seguras. Exportação nativa iOS exige macOS/Xcode (runner macOS no GitHub Actions é opção proposta) e assinatura apropriada.
 
 ## RPG clássico — sistemas centrais
 ### Loop de jogo
@@ -57,7 +57,7 @@ Explorar mapas conectados, receber missões de NPCs, enfrentar inimigos em tempo
 - Referências técnicas permitidas: host Windows C++/SDL2, módulos independentes em common/ e port iOS nativo na branch codex/ios-056-deep-telemetry-b31-20261116 (Build 31, commit 5d3c232e02bf5a1748f4d3a58c5c27e987d36f56). Avaliar testes, controles, regras de RPG e salvamento independente do motor, além do pipeline privado de IPA.
 - Excluir a implementação web/ do Destinia e o aplicativo iOS baseado em WKWebView como bases do novo jogo. Não excluir ou modificar os repositórios anteriores.
 - O uso de Google Drive para cross-save continua obrigatório e não implica uma versão de navegador.
-- Motor definitivo ainda a decidir entre Godot nativo e C++ compartilhado após avaliação de dependências; não incorporar binário ou recursos proprietários do APK ao repositório público.
+- Motor escolhido para o protótipo: Godot 4.4.1 nativo, com GDScript independente inspirado na lógica de progressão e controles do Destinia; não incorporar binário ou recursos proprietários do APK ao repositório público.
 
 ## Controles — Controller First
 Requisito confirmado: DualSense no Windows (USB/Bluetooth) e GameSir X5 Lite no iPhone (USB-C, suporte nativo). Todo o jogo, inclusive login na medida permitida pela interface do sistema, menus, diálogos, inventário, árvore de habilidades e seleção de saves, deve ser navegável por gamepad. O navegador/consentimento Google ou diálogos do sistema podem exigir toque ou mouse.
@@ -100,3 +100,8 @@ Requisito confirmado: DualSense no Windows (USB/Bluetooth) e GameSir X5 Lite no 
 
 ## Direitos e publicação
 O projeto é uma adaptação de fã não oficial. Não incluir arquivos extraídos dos jogos, anime ou mangá. A publicação ou distribuição de uma adaptação com personagens, marcas e outros elementos protegidos depende das permissões aplicáveis. Antes de lançar, avaliar licenciamento ou substituir elementos protegidos por um universo original. Não definir licença aberta para conteúdo de terceiros.
+
+## Registro da implementação 0.0.1
+- Código nativo compartilhado, arte geométrica temporária, sem ARM/Unicorn ou Web. Lógica RPG adaptada de forma independente; sem copiar assets proprietários.
+- Layout provisório privilegia os controles do Destinia já existentes: L1/R1 (HP/EA), analógico direito esquerda/direita (dois feitiços), Cruz/A (ataque), Quadrado/X (pesado), Círculo/B (esquiva), Triângulo/Y (bolsa/comércio). Menu/Options e Create/View quando expostos pelo sistema. Substitui o mapeamento proposto anterior apenas para esta demo; remapeamento, quatro feitiços e domínio continuam pendentes.
+- Testes de lógica e save incluídos, pendentes de execução. Cross-save, iOS assinado, arte definitiva e campanha ainda não implementados.
