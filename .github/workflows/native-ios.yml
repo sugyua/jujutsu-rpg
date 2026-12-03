@@ -37,6 +37,7 @@ jobs:
           TARGET="$HOME/Library/Application Support/Godot/export_templates/4.4.1.stable"
           mkdir -p "$TARGET"
           mv "$RUNNER_TEMP/godot-templates/templates/"* "$TARGET/"
+          test -s "$TARGET/ios.zip"
       - name: Import and validate RPG scripts
         shell: bash
         run: |
@@ -51,7 +52,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p builds/ios
-          "$GODOT" --headless --path . --export-release iOS builds/ios/JujutsuRPG.ipa 2>&1 | tee "$RUNNER_TEMP/export.log"
+          grep -F "textures/vram_compression/import_etc2_astc=true" project.godot
+          "$GODOT" --headless --verbose --path . --export-release iOS builds/ios/JujutsuRPG.ipa 2>&1 | tee "$RUNNER_TEMP/export.log"
           test -d builds/ios/JujutsuRPG.xcodeproj
       - name: Compile unsigned arm64 device app
         shell: bash
@@ -68,6 +70,16 @@ jobs:
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/builds/artifacts/JujutsuRPG-iOS-0.0.1-unsigned.ipa" Payload)
           unzip -tq builds/artifacts/JujutsuRPG-iOS-0.0.1-unsigned.ipa
           shasum -a 256 builds/artifacts/*.ipa > builds/artifacts/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: JujutsuRPG-iOS-build-logs
+          path: |
+            ${{ runner.temp }}/import.log
+            ${{ runner.temp }}/smoke.log
+            ${{ runner.temp }}/export.log
+          if-no-files-found: ignore
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: JujutsuRPG-iOS-0.0.1-unsigned
