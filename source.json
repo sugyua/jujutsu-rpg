@@ -1,10 +1,40 @@
 {
   "name": "Sugyua Store",
   "subtitle": "Jogos e aplicativos para iOS",
-  "description": "Catálogo pessoal de jogos e aplicativos para iOS. Nenhuma versão disponível até validação e autorização de distribuição.",
+  "description": "Catálogo pessoal de jogos e aplicativos para iOS. Protótipos disponíveis para teste de instalação.",
   "website": "https://github.com/sugyua/jujutsu-rpg",
   "tintColor": "#9B7DE5",
-  "apps": [],
+  "apps": [
+    {
+      "name": "Card Collector",
+      "bundleIdentifier": "br.sugyua.cardcollector",
+      "developerName": "Sugyua",
+      "subtitle": "Teste de instalação",
+      "localizedDescription": "Protótipo nativo offline. Tela inicial vertical e horizontal; sem cartas ou loja jogável.",
+      "iconURL": "https://github.com/sugyua/jujutsu-rpg/releases/download/card-collector-v0.0.1/icon.png",
+      "tintColor": "#C9A35C",
+      "versions": [
+        {
+          "version": "0.0.1",
+          "buildVersion": "1",
+          "date": "2026-12-03T04:20:05Z",
+          "localizedDescription": "Teste de instalação, sem jogabilidade.",
+          "downloadURL": "https://github.com/sugyua/jujutsu-rpg/releases/download/card-collector-v0.0.1/CardCollector-0.0.1.ipa",
+          "size": 17463,
+          "minOSVersion": "16.0"
+        }
+      ],
+      "version": "0.0.1",
+      "versionDate": "2026-12-03T04:20:05Z",
+      "versionDescription": "Teste de instalação",
+      "downloadURL": "https://github.com/sugyua/jujutsu-rpg/releases/download/card-collector-v0.0.1/CardCollector-0.0.1.ipa",
+      "size": 17463,
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": []
+      }
+    }
+  ],
   "news": [
     {
       "title": "Destinia nativo — Build 31",
