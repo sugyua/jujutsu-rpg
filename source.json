@@ -33,6 +33,48 @@
         "entitlements": [],
         "privacy": []
       }
+    },
+    {
+      "name": "Jujutsu RPG",
+      "bundleIdentifier": "br.sugyua.jujutsurpg",
+      "developerName": "Sugyua",
+      "subtitle": "Action RPG — protótipo",
+      "localizedDescription": "Protótipo de fã não oficial, com arena, combate, progressão e gráficos provisórios. Teste de instalação e controle no iPhone.",
+      "iconURL": "https://github.com/sugyua/jujutsu-rpg/releases/download/jujutsu-rpg-v0.0.1/icon.png",
+      "tintColor": "#9B7DE5",
+      "versions": [
+        {
+          "version": "0.0.1",
+          "buildVersion": "1",
+          "date": "2026-12-03T04:33:48Z",
+          "localizedDescription": "Primeiro protótipo técnico. Teste no iPhone pendente.",
+          "downloadURL": "https://github.com/sugyua/jujutsu-rpg/releases/download/jujutsu-rpg-v0.0.1/JujutsuRPG-iOS-0.0.1-unsigned.ipa",
+          "size": 22936068,
+          "minOSVersion": "16.0"
+        }
+      ],
+      "version": "0.0.1",
+      "versionDate": "2026-12-03T04:33:48Z",
+      "versionDescription": "Primeiro protótipo técnico. Teste no iPhone pendente.",
+      "downloadURL": "https://github.com/sugyua/jujutsu-rpg/releases/download/jujutsu-rpg-v0.0.1/JujutsuRPG-iOS-0.0.1-unsigned.ipa",
+      "size": 22936068,
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": [
+          {
+            "name": "NSCameraUsageDescription",
+            "usageDescription": ""
+          },
+          {
+            "name": "NSMicrophoneUsageDescription",
+            "usageDescription": ""
+          },
+          {
+            "name": "NSPhotoLibraryUsageDescription",
+            "usageDescription": ""
+          }
+        ]
+      }
     }
   ],
   "news": [
