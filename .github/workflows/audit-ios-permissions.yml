@@ -1,0 +1,38 @@
+name: Audit published iOS privacy metadata
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/audit-ios-permissions.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: macos-15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download published IPA and inspect all privacy keys
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download jujutsu-rpg-v0.0.1 --repo "$GITHUB_REPOSITORY" --pattern 'JujutsuRPG-iOS-0.0.1-unsigned.ipa'
+          python3 - <<'PY'
+          import zipfile, plistlib, json, pathlib
+          with zipfile.ZipFile("JujutsuRPG-iOS-0.0.1-unsigned.ipa") as z:
+              assert z.testzip() is None
+              report = {}
+              for name in z.namelist():
+                  if name.startswith("Payload/") and name.endswith("/Info.plist"):
+                      p=plistlib.loads(z.read(name))
+                      report[name]={k:v for k,v in p.items() if "UsageDescription" in k}
+              assert report
+              text=json.dumps(report, ensure_ascii=False, indent=2)
+              print(text)
+              pathlib.Path("privacy-report.json").write_text(text)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: privacy-report
+          path: privacy-report.json
+          if-no-files-found: error
