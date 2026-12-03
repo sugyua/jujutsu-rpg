@@ -5,5 +5,15 @@
   "website": "https://github.com/sugyua/jujutsu-rpg",
   "tintColor": "#9B7DE5",
   "apps": [],
-  "news": []
+  "news": [
+    {
+      "title": "Destinia nativo — Build 31",
+      "identifier": "br.sugyua.store.destinia-native-b31-20261203",
+      "caption": "IPA de teste pessoal disponível no GitHub privado até 10/12/2026. Baixe, extraia o ZIP e importe o IPA pelo SideStore. Instalação direta pela loja pendente.",
+      "date": "2026-12-03",
+      "tintColor": "#9B7DE5",
+      "url": "https://github.com/sugyua/Destinia_iOS_Builds/actions/runs/47033002786",
+      "notify": false
+    }
+  ]
 }
