@@ -37,8 +37,8 @@ jobs:
               "CFBundleInfoDictionaryVersion": "6.0",
               "CFBundleName": "CardCollector",
               "CFBundlePackageType": "APPL",
-              "CFBundleShortVersionString": "0.0.1",
-              "CFBundleVersion": "1",
+              "CFBundleShortVersionString": "0.0.2",
+              "CFBundleVersion": "2",
               "CFBundleSupportedPlatforms": ["iPhoneOS"],
               "MinimumOSVersion": "16.0",
               "LSRequiresIPhoneOS": True,
@@ -77,14 +77,14 @@ jobs:
           PY
           plutil -lint "$APP/Info.plist"
           lipo "$APP/CardCollector" -verify_arch arm64
-          (cd out && zip -qry CardCollector-0.0.1.ipa Payload)
-          unzip -tq out/CardCollector-0.0.1.ipa
-          shasum -a 256 out/CardCollector-0.0.1.ipa > out/SHA256SUMS.txt
+          (cd out && zip -qry CardCollector-0.0.2.ipa Payload)
+          unzip -tq out/CardCollector-0.0.2.ipa
+          shasum -a 256 out/CardCollector-0.0.2.ipa > out/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: CardCollector-0.0.1-unsigned
+          name: CardCollector-0.0.2-unsigned
           path: |
-            out/CardCollector-0.0.1.ipa
+            out/CardCollector-0.0.2.ipa
             out/icon.png
             out/SHA256SUMS.txt
           if-no-files-found: error
@@ -95,19 +95,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TAG=card-collector-v0.0.1
+          TAG=card-collector-v0.0.2
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release exists; refusing to overwrite a published version."
             exit 1
           fi
-          gh release create "$TAG" out/CardCollector-0.0.1.ipa out/icon.png out/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Card Collector 0.0.1 — teste de instalação" --notes "Protótipo genérico sem conteúdo de franquias. IPA arm64 sem assinatura; SideStore deve assinar. Sem teste físico confirmado." --prerelease --latest=false
+          gh release create "$TAG" out/CardCollector-0.0.2.ipa out/icon.png out/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Card Collector 0.0.2 — teste de instalação" --notes "Protótipo jogável com conteúdo original provisório. IPA arm64 sem assinatura; SideStore deve assinar. Sem teste físico confirmado." --prerelease --latest=false
           BASE="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
-          curl --fail --location --retry 4 "$BASE/CardCollector-0.0.1.ipa" -o "$RUNNER_TEMP/verified.ipa"
-          cmp out/CardCollector-0.0.1.ipa "$RUNNER_TEMP/verified.ipa"
+          curl --fail --location --retry 4 "$BASE/CardCollector-0.0.2.ipa" -o "$RUNNER_TEMP/verified.ipa"
+          cmp out/CardCollector-0.0.2.ipa "$RUNNER_TEMP/verified.ipa"
           curl --fail --location --retry 4 "$BASE/icon.png" -o "$RUNNER_TEMP/verified-icon.png"
           cmp out/icon.png "$RUNNER_TEMP/verified-icon.png"
           export BASE
-          export IPA_SIZE="$(stat -f%z out/CardCollector-0.0.1.ipa)"
+          export IPA_SIZE="$(stat -f%z out/CardCollector-0.0.2.ipa)"
           git pull --ff-only origin main
           python3 - <<'PY'
           import datetime, json, os, pathlib
@@ -117,8 +117,10 @@ jobs:
           size=int(os.environ["IPA_SIZE"])
           date=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
           bundle="br.sugyua.cardcollector"
-          version={"version":"0.0.1","buildVersion":"1","date":date,"localizedDescription":"Teste de instalação, sem jogabilidade.","downloadURL":base+"/CardCollector-0.0.1.ipa","size":size,"minOSVersion":"16.0"}
-          entry={"name":"Card Collector","bundleIdentifier":bundle,"developerName":"Sugyua","subtitle":"Teste de instalação","localizedDescription":"Protótipo nativo offline. Tela inicial vertical e horizontal; sem cartas ou loja jogável.","iconURL":base+"/icon.png","tintColor":"#C9A35C","versions":[version],"version":"0.0.1","versionDate":date,"versionDescription":"Teste de instalação","downloadURL":version["downloadURL"],"size":size,"appPermissions":{"entitlements":[],"privacy":[]}}
+          version={"version":"0.0.2","buildVersion":"2","date":date,"localizedDescription":"Pacotes, álbum, raridades, efeitos e economia offline.","downloadURL":base+"/CardCollector-0.0.2.ipa","size":size,"minOSVersion":"16.0"}
+          entry={"name":"Card Collector","bundleIdentifier":bundle,"developerName":"Sugyua","subtitle":"Protótipo jogável","localizedDescription":"Protótipo nativo offline. Coleção original provisória de 50 cartas, pacotes, álbum e venda de cartas.","iconURL":base+"/icon.png","tintColor":"#C9A35C","versions":[version],"version":"0.0.2","versionDate":date,"versionDescription":"Protótipo jogável","downloadURL":version["downloadURL"],"size":size,"appPermissions":{"entitlements":[],"privacy":[]}}
+          old=next((a for a in data.get("apps",[]) if a.get("bundleIdentifier")==bundle), {})
+          entry["versions"] += old.get("versions",[])
           data["apps"]=[a for a in data.get("apps",[]) if a.get("bundleIdentifier")!=bundle]+[entry]
           data["description"]="Catálogo pessoal de jogos e aplicativos para iOS. Protótipos disponíveis para teste de instalação."
           p.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n")
