@@ -76,7 +76,7 @@ jobs:
           make_icon(app / "AppIcon60x60@3x.png",180)
           PY
           plutil -lint "$APP/Info.plist"
-          lipo -verify_arch arm64 "$APP/CardCollector"
+          lipo "$APP/CardCollector" -verify_arch arm64
           (cd out && zip -qry CardCollector-0.0.1.ipa Payload)
           unzip -tq out/CardCollector-0.0.1.ipa
           shasum -a 256 out/CardCollector-0.0.1.ipa > out/SHA256SUMS.txt
