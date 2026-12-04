@@ -1,0 +1,51 @@
+name: Publish Jujutsu RPG 0.0.3
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-jujutsu-003.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: JujutsuRPG-iOS-0.0.3-unsigned
+          run-id: '47241502253'
+          github-token: ${{ github.token }}
+          path: artifact
+      - name: Validate native IPA and publish
+        run: |
+          set -euo pipefail
+          mkdir -p publish
+          IPA="$(find artifact -type f -name '*.ipa' -print -quit)"
+          test -n "$IPA"
+          cp "$IPA" publish/JujutsuRPG-iOS-0.0.3-unsigned.ipa
+          python3 - <<'PY'
+          import zipfile, plistlib, pathlib, struct, json
+          p=pathlib.Path("publish/JujutsuRPG-iOS-0.0.3-unsigned.ipa")
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              names=[n for n in z.namelist() if n.startswith("Payload/") and n.endswith(".app/Info.plist") and n.count("/")==2]
+              assert len(names)==1
+              info=plistlib.loads(z.read(names[0]))
+              assert info["CFBundleIdentifier"]=="br.sugyua.jujutsurpg"
+              assert info["CFBundleShortVersionString"]=="0.0.3"
+              assert str(info["CFBundleVersion"])=="3"
+              exe=z.read(names[0].rsplit("/",1)[0]+"/"+info["CFBundleExecutable"])
+              assert exe[:4]==b"\xcf\xfa\xed\xfe" and struct.unpack_from("<I",exe,4)[0]==0x100000c
+              assert all(isinstance(v,str) and v.strip() for k,v in info.items() if k.endswith("UsageDescription"))
+              print(json.dumps({"size":p.stat().st_size,"minOS":info.get("MinimumOSVersion"),"privacy":[{"name":k,"usageDescription":v} for k,v in info.items() if k.endswith("UsageDescription")]}))
+          PY
+          (cd publish && sha256sum *.ipa > SHA256SUMS.txt)
+          TAG=jujutsu-rpg-v0.0.3
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" publish/*.ipa publish/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target 290b5631f2c359b9f938118374745d25e8609506 --title 'Jujutsu RPG 0.0.3 — controles' --notes 'Protótipo nativo, controles multitouch e controle físico. IPA sem assinatura; teste físico pendente.' --prerelease --latest=false
+          fi
+          curl -fsSL --retry 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/JujutsuRPG-iOS-0.0.3-unsigned.ipa" -o verified.ipa
+          cmp publish/JujutsuRPG-iOS-0.0.3-unsigned.ipa verified.ipa
