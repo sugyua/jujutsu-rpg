@@ -29,9 +29,108 @@ var reinforce_time=0.0
 var regen=0.0
 var autosave=0.0
 var font:Font=ThemeDB.fallback_font
+const STICK_CENTER=Vector2(77,265)
+const STICK_RADIUS=43.0
+const TOUCH_BUTTONS=[
+	["attack","ATQ",Vector2(584,270),28.0],
+	["dash","ESQ",Vector2(520,290),23.0],
+	["heavy","FORTE",Vector2(520,234),23.0],
+	["divergent","PUNHO",Vector2(584,209),24.0],
+	["reinforce","REF",Vector2(520,180),21.0],
+	["hp","HP",Vector2(437,292),20.0],
+	["ea","EA",Vector2(437,242),20.0],
+	["interact","BOLSA",Vector2(580,132),23.0],
+	["menu","MENU",Vector2(32,95),22.0],
+	["save","SAVE",Vector2(89,95),22.0]]
+var touch_mode:bool=false
+var stick_id:int=-1
+var touch_direction:Vector2=Vector2.ZERO
+var touch_pending:Dictionary={}
+var touch_tick:Dictionary={}
+var menu_touch_row:int=-1
+var menu_touch_context:String=""
+var button_fingers:Dictionary={}
+
+func action_pressed(action:String) -> bool:
+	return Input.is_action_just_pressed(action) or touch_tick.has(action)
+
+func reset_touch() -> void:
+	stick_id=-1
+	touch_direction=Vector2.ZERO
+	touch_pending.clear()
+	touch_tick.clear()
+	button_fingers.clear()
+	menu_touch_row=-1
+	menu_touch_context=""
+
+func update_stick(p:Vector2) -> void:
+	var v:Vector2=(p-STICK_CENTER)/STICK_RADIUS
+	touch_direction=Vector2.ZERO if v.length()<0.15 else v.limit_length(1.0)
+
+func _input(event:InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		touch_mode=true
+		var finger:int=event.index
+		var p:Vector2=event.position
+		if not event.pressed:
+			if finger==stick_id:
+				stick_id=-1
+				touch_direction=Vector2.ZERO
+			button_fingers.erase(finger)
+			return
+		if menu!="":
+			if Rect2(18,261,56,55).has_point(p):
+				touch_pending["dash"]=true
+			elif Rect2(566,261,56,55).has_point(p):
+				touch_pending["attack"]=true
+			elif Rect2(18,135,56,55).has_point(p):
+				touch_pending["up"]=true
+			elif Rect2(18,198,56,55).has_point(p):
+				touch_pending["down"]=true
+			elif Rect2(94,96,452,168).has_point(p):
+				var rows:Array[String]=menu_rows()
+				var first:int=clampi(cursor-4,0,maxi(0,rows.size()-8))
+				var row:int=first+floori((p.y-96)/21)
+				if row<rows.size():
+					menu_touch_row=row
+					menu_touch_context=menu
+			return
+		if stick_id<0 and p.distance_to(STICK_CENTER)<=STICK_RADIUS+13:
+			stick_id=finger
+			update_stick(p)
+			return
+		for b in TOUCH_BUTTONS:
+			var center:Vector2=b[2]
+			if p.distance_to(center)<=float(b[3]):
+				var action:String=b[0]
+				touch_pending[action]=true
+				button_fingers[finger]=action
+				return
+	elif event is InputEventScreenDrag and event.index==stick_id and menu=="":
+		update_stick(event.position)
+
+func touch_button(center:Vector2,radius:float,caption:String,active:bool=false) -> void:
+	draw_circle(center,radius,Color(0.13,0.16,0.23,0.82) if active else Color(0.08,0.11,0.16,0.65))
+	draw_circle(center,radius,Color(0.76,0.72,0.95,0.8),false,1.4)
+	var width:float=font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x
+	label_at(center+Vector2(-width/2,4),caption,10)
+
+func draw_touch_controls() -> void:
+	if menu!="":
+		touch_button(Vector2(46,162),23,"CIMA")
+		touch_button(Vector2(46,225),23,"BAIXO")
+		touch_button(Vector2(46,288),23,"VOLTAR")
+		touch_button(Vector2(594,288),25,"OK")
+		return
+	draw_circle(STICK_CENTER,STICK_RADIUS,Color(0.08,0.11,0.16,0.65))
+	draw_circle(STICK_CENTER,STICK_RADIUS,Color(0.76,0.72,0.95,0.7),false,1.5)
+	draw_circle(STICK_CENTER+touch_direction*STICK_RADIUS*0.65,18,Color(0.66,0.61,0.89,0.8))
+	for b in TOUCH_BUTTONS:
+		touch_button(b[2],float(b[3]),b[1],button_fingers.values().has(b[0]))
 
 func _ready() -> void:
 	Controls.setup()
+	touch_mode=OS.has_feature("mobile") and Input.get_connected_joypads().is_empty()
 	rng.randomize()
 	var loaded:Dictionary=Saves.load_state()
 	s=RPG.fresh() if loaded.is_empty() else loaded
@@ -49,12 +148,18 @@ func _ready() -> void:
 
 func _controller_changed(_device:int,connected:bool) -> void:
 	if not connected and Input.get_connected_joypads().is_empty():
+		touch_mode=OS.has_feature("mobile") or touch_mode
+		reset_touch()
 		menu="pause"
 		cursor=0
 		say("Controle desconectado. Jogo pausado.")
+	elif connected:
+		reset_touch()
+		touch_mode=false
 
 func _notification(what:int) -> void:
 	if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_WM_CLOSE_REQUEST:
+		reset_touch()
 		if not s.is_empty():
 			save_game(false)
 
@@ -89,14 +194,23 @@ func move_safe(p:Vector2,step:Vector2) -> Vector2:
 	return p
 
 func _physics_process(dt:float) -> void:
+	touch_tick=touch_pending.duplicate()
+	touch_pending.clear()
+	if menu!="":
+		stick_id=-1
+		touch_direction=Vector2.ZERO
+		if menu_touch_row>=0 and menu_touch_context==menu:
+			cursor=menu_touch_row
+	menu_touch_row=-1
+	menu_touch_context=""
 	if notice_time>0:
 		notice_time-=dt
-	if Input.is_action_just_pressed("menu"):
+	if action_pressed("menu"):
 		menu="" if menu!="" else "pause"
 		cursor=0
 		queue_redraw()
 		return
-	if Input.is_action_just_pressed("save"):
+	if action_pressed("save"):
 		save_game()
 	if menu!="":
 		handle_menu()
@@ -108,36 +222,36 @@ func _physics_process(dt:float) -> void:
 	combo_clock=maxf(0,combo_clock-dt)
 	effect=maxf(0,effect-dt)
 	reinforce_time=maxf(0,reinforce_time-dt)
-	var direction=Input.get_vector("left","right","up","down")
+	var direction=(Input.get_vector("left","right","up","down")+touch_direction).limit_length(1.0)
 	if direction.length()>0.05:
 		facing=direction.normalized()
-	if Input.is_action_just_pressed("dash") and dash_time<=0 and int(s.ea)>=5:
+	if action_pressed("dash") and dash_time<=0 and int(s.ea)>=5:
 		s.ea=int(s.ea)-5
 		dash_time=0.18
 		invulnerable=0.24
 	var speed:float=120.0+float(s.attrs.agilidade)*4.0
 	pos=move_safe(pos,(facing*speed*3.3 if dash_time>0 else direction*speed)*dt)
-	if Input.is_action_just_pressed("attack") and attack_cd<=0:
+	if action_pressed("attack") and attack_cd<=0:
 		var black:bool=combo_clock>=0.08 and combo_clock<=0.22
 		hit(2.5 if black else 1.0,48.0,Color("ff3c58") if black else Color("e2ecff"),"BLACK FLASH!" if black else "")
 		combo_clock=0.0 if black else 0.48
 		attack_cd=0.24
-	elif Input.is_action_just_pressed("heavy") and attack_cd<=0:
+	elif action_pressed("heavy") and attack_cd<=0:
 		hit(1.6,58.0,Color("ffd38a"),"")
 		attack_cd=0.55
-	elif Input.is_action_just_pressed("divergent") and attack_cd<=0 and int(s.ea)>=10:
+	elif action_pressed("divergent") and attack_cd<=0 and int(s.ea)>=10:
 		s.ea=int(s.ea)-10
 		hit(1.7+0.2*int(s.spell_level),76.0,Color("9e86ff"),"Punho Divergente")
 		attack_cd=0.55
-	if Input.is_action_just_pressed("reinforce") and reinforce_time<=0 and int(s.ea)>=12:
+	if action_pressed("reinforce") and reinforce_time<=0 and int(s.ea)>=12:
 		s.ea=int(s.ea)-12
 		reinforce_time=6.0
 		say("Reforço amaldiçoado: +40% de dano.")
-	if Input.is_action_just_pressed("hp") and RPG.consume(s,"hp"):
+	if action_pressed("hp") and RPG.consume(s,"hp"):
 		say("Poção de vida utilizada.")
-	if Input.is_action_just_pressed("ea") and RPG.consume(s,"ea"):
+	if action_pressed("ea") and RPG.consume(s,"ea"):
 		say("Poção de energia utilizada.")
-	if Input.is_action_just_pressed("interact"):
+	if action_pressed("interact"):
 		menu="shop" if pos.distance_to(CAMP)<85 else "inventory"
 		cursor=0
 	regen+=dt
@@ -258,17 +372,17 @@ func menu_rows() -> Array[String]:
 
 func handle_menu() -> void:
 	var rows:Array[String]=menu_rows()
-	if Input.is_action_just_pressed("dash"):
+	if action_pressed("dash"):
 		menu="" if menu=="pause" else "pause"
 		cursor=0
 		return
 	if rows.is_empty():
 		return
-	if Input.is_action_just_pressed("up"):
+	if action_pressed("up"):
 		cursor=posmod(cursor-1,rows.size())
-	if Input.is_action_just_pressed("down"):
+	if action_pressed("down"):
 		cursor=posmod(cursor+1,rows.size())
-	if not Input.is_action_just_pressed("attack"):
+	if not action_pressed("attack"):
 		return
 	match menu:
 		"pause":
@@ -368,8 +482,8 @@ func _draw() -> void:
 	label_at(Vector2(450,20),"%d G  •  %d abates" % [int(s.gold),int(s.kills)],12,Color("f2c464"))
 	label_at(Vector2(450,37),"HP x%d  EA x%d" % [int(s.potions_hp),int(s.potions_ea)],11)
 	draw_rect(Rect2(0,328,640,32),Color(0.04,0.06,0.09,0.93))
-	label_at(Vector2(12,341),"A/✕ Ataque • B/○ Esquiva • LB/RB Poções • RS ←/→ Feitiços • Menu",11)
-	label_at(Vector2(12,354),"Y/△ Bolsa/Comércio   |   v0.0.1   |   Save local",10,Color("aab1bb"))
+	label_at(Vector2(12,341),"Toque: analógico, ataque, esquiva e feitiços" if touch_mode else "A/✕ Ataque • B/○ Esquiva • LB/RB Poções • RS ←/→ Feitiços • Menu",11)
+	label_at(Vector2(12,354),"Bolsa / Menu / Save   |   v0.0.3   |   Save local" if touch_mode else "Y/△ Bolsa/Comércio   |   v0.0.3   |   Save local",10,Color("aab1bb"))
 	if combo_clock>=0.08 and combo_clock<=0.22:
 		label_at(Vector2(235,315),"BLACK FLASH — ATAQUE!",14,Color("ff667b"))
 	if notice_time>0:
@@ -389,4 +503,6 @@ func _draw() -> void:
 				draw_rect(Rect2(94,y,452,20),Color("3c4d68"))
 			label_at(Vector2(101,y+15),rows[i],13)
 		label_at(Vector2(98,287),"Equipado: "+RPG.item_name(s.equipped),12)
-		label_at(Vector2(98,303),"A/✕ Confirmar  •  B/○ Voltar  •  ↑↓ Navegar",12,Color("aab1bb"))
+		label_at(Vector2(98,303),"Toque para selecionar • OK confirma • Voltar" if touch_mode else "A/✕ Confirmar  •  B/○ Voltar  •  ↑↓ Navegar",12,Color("aab1bb"))
+	if touch_mode:
+		draw_touch_controls()

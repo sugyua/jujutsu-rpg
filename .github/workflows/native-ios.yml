@@ -96,13 +96,24 @@ jobs:
           xcodebuild -project builds/ios/JujutsuRPG.xcodeproj -target JujutsuRPG -configuration Release -sdk iphoneos -arch arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/device-app" build
           APP="$RUNNER_TEMP/device-app/JujutsuRPG.app"
           test -d "$APP"
+          python3 - "$APP/Info.plist" <<'PY'
+          import plistlib,sys
+          path=sys.argv[1]
+          with open(path,"rb") as f: data=plistlib.load(f)
+          for key in list(data):
+              if key.endswith("UsageDescription") and not str(data[key]).strip():
+                  del data[key]
+          data["CFBundleShortVersionString"]="0.0.3"
+          data["CFBundleVersion"]="3"
+          with open(path,"wb") as f: plistlib.dump(data,f)
+          PY
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
           EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
           lipo "$APP/$EXEC" -verify_arch arm64
           mkdir -p "$RUNNER_TEMP/ipa/Payload" builds/artifacts
           ditto "$APP" "$RUNNER_TEMP/ipa/Payload/JujutsuRPG.app"
-          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/builds/artifacts/JujutsuRPG-iOS-0.0.1-unsigned.ipa" Payload)
-          unzip -tq builds/artifacts/JujutsuRPG-iOS-0.0.1-unsigned.ipa
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/builds/artifacts/JujutsuRPG-iOS-0.0.3-unsigned.ipa" Payload)
+          unzip -tq builds/artifacts/JujutsuRPG-iOS-0.0.3-unsigned.ipa
           shasum -a 256 builds/artifacts/*.ipa > builds/artifacts/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -116,7 +127,7 @@ jobs:
           retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
-          name: JujutsuRPG-iOS-0.0.1-unsigned
+          name: JujutsuRPG-iOS-0.0.3-unsigned
           path: builds/artifacts/
           if-no-files-found: error
           retention-days: 14
