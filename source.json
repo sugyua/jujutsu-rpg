@@ -46,44 +46,6 @@
           }
         ]
       }
-    },
-    {
-      "name": "Card Collector",
-      "bundleIdentifier": "br.sugyua.cardcollector",
-      "developerName": "Sugyua",
-      "subtitle": "Protótipo jogável",
-      "localizedDescription": "Protótipo nativo offline. Coleção original provisória de 50 cartas, pacotes, álbum e venda de cartas.",
-      "iconURL": "https://github.com/sugyua/jujutsu-rpg/releases/download/card-collector-v0.0.2/icon.png",
-      "tintColor": "#C9A35C",
-      "versions": [
-        {
-          "version": "0.0.2",
-          "buildVersion": "2",
-          "date": "2026-12-03T23:41:44Z",
-          "localizedDescription": "Pacotes, álbum, raridades, efeitos e economia offline.",
-          "downloadURL": "https://github.com/sugyua/jujutsu-rpg/releases/download/card-collector-v0.0.2/CardCollector-0.0.2.ipa",
-          "size": 56021,
-          "minOSVersion": "16.0"
-        },
-        {
-          "version": "0.0.1",
-          "buildVersion": "1",
-          "date": "2026-12-03T04:20:05Z",
-          "localizedDescription": "Teste de instalação, sem jogabilidade.",
-          "downloadURL": "https://github.com/sugyua/jujutsu-rpg/releases/download/card-collector-v0.0.1/CardCollector-0.0.1.ipa",
-          "size": 17463,
-          "minOSVersion": "16.0"
-        }
-      ],
-      "version": "0.0.2",
-      "versionDate": "2026-12-03T23:41:44Z",
-      "versionDescription": "Protótipo jogável",
-      "downloadURL": "https://github.com/sugyua/jujutsu-rpg/releases/download/card-collector-v0.0.2/CardCollector-0.0.2.ipa",
-      "size": 56021,
-      "appPermissions": {
-        "entitlements": [],
-        "privacy": []
-      }
     }
   ],
   "news": [

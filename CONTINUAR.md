@@ -1,6 +1,11 @@
-# Ponto de retomada — 02/12/2026
+# Ponto de retomada — 07/12/2026
 
-Leia este arquivo primeiro ao continuar em outro chat, Codex ou Claude. O repositório oficial é https://github.com/sugyua/jujutsu-rpg (main, público). Autor/conta: sugyua. Versão atual: 0.0.1, protótipo técnico. Este documento registra decisões e estado verificado; não representa todas as funcionalidades prontas.
+Leia este arquivo primeiro ao continuar em outro chat, Codex ou Claude. O repositório oficial é https://github.com/sugyua/jujutsu-rpg (main, público). Autor/conta: sugyua. Versão atual: 0.0.4, protótipo técnico. Este documento registra decisões e estado verificado; não representa todas as funcionalidades prontas.
+
+> A 0.0.4 existe SÓ no código, local, nesta pasta. Nada foi publicado
+> no GitHub nem na loja. Não há IPA 0.0.4, e a correção da exportação
+> iOS só está provada depois de um run verde no GitHub Actions + teste
+> no iPhone.
 
 ## Requisitos do usuário — preservar
 - Action RPG clássico inspirado o mais próximo possível na jogabilidade de Destinia da Gamevil, em pixel art 2D, combate em tempo real e visão superior. Não transformar em arena ou jogo de luta.
@@ -23,18 +28,34 @@ Leia este arquivo primeiro ao continuar em outro chat, Codex ou Claude. O reposi
 - scripts/controls.gd: InputMap, gamepad e teclado de diagnóstico. Mapeamento real do protótipo: A/Cruz ataque, X/Quadrado pesado, B/Círculo esquiva/voltar, Y/Triângulo bolsa/comércio, LB/L1 HP, RB/R1 EA, RS esquerda/direita dois feitiços, Menu/Options pausa, View/Create save quando reconhecido. O mapeamento anterior de quatro habilidades nos gatilhos é proposta superada para esta demo.
 - scripts/save_store.gd: JSON local versão 1, arquivo temporário, validação e backup. Autosave 15 s durante jogo. Google Drive ainda não implementado.
 - tests/test_rpg.gd: testes de progressão, loot, economia, equipamento, save e recuperação do backup.
-- export_presets.cfg: Windows e iOS; bundle ID br.sugyua.jujutsurpg, team ID placeholder 0000000000, geração de Xcode sem assinatura. Não contém segredos.
+- export_presets.cfg: Windows e iOS; bundle ID br.sugyua.jujutsurpg, team ID placeholder 0000000000, geração de Xcode sem assinatura. Não contém segredos. Ícone 1024x1024 agora registrado no preset (`res://ios-test-icon.png`, gerado pelo workflow antes da exportação).
 - .github/workflows/native-ios.yml: prioridade automática em alterações de código, macOS/Xcode, teste, exportação e tentativa de IPA unsigned; native-windows.yml agora manual.
-- source.json: fonte SideStore/AltStore inicial vazia, sem IPA/release publicados.
+- source.json: fonte SideStore/AltStore. Só o Jujutsu RPG está listado (0.0.1). A entrada do Card Collector foi removida na 0.0.4 (ver docs/LIMPEZA-0.0.4.md).
 
-## Estado verificado no GitHub Actions em 02/12/2026
+## Limpeza 0.0.4 — Card Collector fora do repositório
+- O Card Collector (outro jogo, SwiftUI) estava misturado neste repositório: código em `card-collector/`, workflows próprios e entrada na `source.json`. Isso foi removido. Detalhe completo em docs/LIMPEZA-0.0.4.md.
+- O destino certo do Card Collector é o repositório próprio sugyua/card-collector, conforme docs/STORE_MIGRATION.md já previa. Não reintroduzir esses arquivos aqui.
+- As releases card-collector-v0.0.1 e card-collector-v0.0.2 continuam existindo no GitHub neste repositório; apagar ou mover releases só no site do GitHub, com decisão do Marcio — não dá para fazer só com arquivos locais.
+
+## Falha da exportação iOS em 02/12/2026 — causa encontrada, correção no código
 - Windows: run 46881566809, commit 452598f, conclusão success. https://github.com/sugyua/jujutsu-rpg/actions/runs/46881566809 . Não comprova teste físico, nem build da revisão iOS mais recente.
-- iOS: run 46883054864, commit 5ea414c, conclusão failure. https://github.com/sugyua/jujutsu-rpg/actions/runs/46883054864 . Job 143466899969. Instalação Godot/templates e etapa de importação/testes/smoke passaram; log 'RPG tests: 0 failures'. O erro de JSON 'broken' é provocado pelo teste de recuperação de backup. Etapa 'Generate native Xcode project' falhou com 'Cannot export project with preset "iOS" due to configuration errors:' sem detalhes adicionais no log consultado; Xcode build e upload foram pulados. Causa raiz ainda não estabelecida.
-- Nenhuma release publicada. Nenhum IPA confirmado, instalado ou testado fisicamente. Sem validação física de DualSense/GameSir. Não anunciar compilação iOS pronta.
-- Fonte: https://raw.githubusercontent.com/sugyua/jujutsu-rpg/main/source.json . apps vazio; não inserir URL fictícia nem link temporário de Actions como download permanente.
+- iOS: run 46883054864, commit 5ea414c, conclusão failure. https://github.com/sugyua/jujutsu-rpg/actions/runs/46883054864 . Job 143466899969. Instalação Godot/templates e etapa de importação/testes/smoke passaram; log 'RPG tests: 0 failures'. O erro de JSON 'broken' é provocado pelo teste de recuperação de backup. Etapa 'Generate native Xcode project' falhou com 'Cannot export project with preset \"iOS\" due to configuration errors:' sem detalhes adicionais no log consultado; Xcode build e upload foram pulados.
+- Causa raiz (verificada em 07/12/2026, lendo o código-fonte do exportador iOS do Godot 4.4.1 e o `project.godot` do commit 5ea414c): naquele commit o `project.godot` NÃO tinha a linha `textures/vram_compression/import_etc2_astc=true`. O exportador iOS invalida o preset quando essa opção está desligada, mas não escreve nenhuma mensagem de erro — por isso o log veio em branco. É o mesmo defeito silencioso documentado no Godot (issue godotengine/godot#119895, para Android; o código do iOS tem o mesmo trecho sem mensagem).
+- A correção entrou depois de 02/12: o `project.godot` atual já tem `textures/vram_compression/import_etc2_astc=true`, e a 0.0.3 gerou IPA validado (ver abaixo). Na 0.0.4 foi acrescentada uma trava no workflow (`native-ios.yml`, etapa de pre-flight): o build falha logo, com mensagem clara, se essa opção, o Team ID, o bundle ID, o ícone ou os templates estiverem faltando — em vez de falhar em silêncio na exportação.
+- Atenção: a correção da 0.0.4 NÃO está provada. Só um run verde do Actions + instalação e teste no iPhone provam que a exportação funciona nesta versão. Não anunciar compilação iOS pronta antes disso.
+- Nenhuma release 0.0.4 publicada. Nenhum IPA 0.0.4 confirmado, instalado ou testado fisicamente. Sem validação física de DualSense/GameSir. Não anunciar compilação iOS pronta.
+
+## Versões publicadas e loja
+- Release jujutsu-rpg-v0.0.3 publicada em 2026-12-04T01:48:03Z, com `JujutsuRPG-iOS-0.0.3-unsigned.ipa` (22.940.376 bytes) e SHA256SUMS.txt. IPA validado (commit 7cfede6). Release jujutsu-rpg-v0.0.2 (correção de privacidade) também existe.
+- Mesmo assim, a `source.json` continua oferecendo só a 0.0.1 do Jujutsu RPG. Promover a 0.0.3 — ou a 0.0.4 depois de validada — na loja é decisão do Marcio; não colocar versão nova na `source.json` sem IPA validado e acessível. Não inserir URL fictícia nem link temporário de Actions como download permanente.
+- Fonte: https://raw.githubusercontent.com/sugyua/jujutsu-rpg/main/source.json . Não confundir artefato temporário de Actions com URL estável de download.
+
+## Bagunça de versões corrigida na 0.0.4
+- Antes da 0.0.4 cada arquivo dizia uma versão diferente: `VERSION` dizia 0.0.1, `CONTINUAR.md` dizia 0.0.1, `CHANGELOG.md` só ia até 0.0.1, enquanto `project.godot` e `export_presets.cfg` já estavam em 0.0.3 e a `source.json` oferecia 0.0.1. Na 0.0.4 tudo foi alinhado: `VERSION`, `project.godot`, `export_presets.cfg`, `README.md`, `CONTINUAR.md`, `CHANGELOG.md` e o workflow dizem 0.0.4 (build 4).
+- O commit 7d651d6 tem na mensagem "atualizar README para 0.3.0" por engano; a versão certa era 0.0.3. O conteúdo do README estava certo (0.0.3). Registrado aqui para não confundir.
 
 ## Próxima sessão — ordem de trabalho
-1. Diagnosticar falha de exportação iOS no run acima: conferir requisitos reais do exportador Godot 4.4.1 (nomes de opções, templates, Team ID, bundle ID, ícones e configuração de exportação de projeto apenas); coletar log verbose. Não presumir causa. Corrigir e validar em Actions.
+1. Rodar o workflow Native iPhone prototype no GitHub Actions com a 0.0.4 e conferir o run: pre-flight, exportação do projeto Xcode, build arm64 e IPA. Se falhar, ler o `export.log` do artefato de logs antes de mexer no código.
 2. Gerar IPA arm64 nativo unsigned, verificar Payload/app, executável, Info.plist, SHA-256 e instalar pessoalmente no iPhone pelo SideStore. Manter bundle ID efetivo e conta nas atualizações; preservar save. Validar fluxo sem PC ligado.
 3. Executar checklist físico docs/IOS_TEST.md, GameSir, menus, safe area, pausa/retomada, save, estabilidade e FPS. Corrigir defeitos antes de expandir conteúdo.
 4. Definir distribuição pessoal/privada compatível com SideStore ou autorizada; somente após ter IPA validado, configurar fonte com URL direta estável, ícone original, versão/build/tamanho reais. Não publicar sem revisão de direitos. Não usar tokens públicos. Automatizar promoção de builds aprovados, não publicar cada commit.
@@ -46,6 +67,8 @@ Leia este arquivo primeiro ao continuar em outro chat, Codex ou Claude. O reposi
 - GAME_DESIGN.md: requisitos completos e propostas de campanha/progressão.
 - README.md: execução e controles atuais.
 - docs/IOS_TEST.md: instalação, checklist e distribuição.
+- docs/LIMPEZA-0.0.4.md: o que foi removido do Card Collector e por quê.
 - CHANGELOG.md: alterações por versão.
-- Commits: 823c6c2 design inicial; 7af19aa cross-save; dc6ef71 controles; d3923ae RPG clássico; 14aad45 excluir Web; 3ec528d código protótipo; 452598f CI Windows; 5ea414c iPhone First; 7337ef1 fonte e SideStore.
+- Commits: 823c6c2 design inicial; 7af19aa cross-save; dc6ef71 controles; d3923ae RPG clássico; 14aad45 excluir Web; 3ec528d código protótipo; 452598f CI Windows; 5ea414c iPhone First; 7337ef1 fonte e SideStore; 290b563 controles multitouch 0.0.3; b423b0a IPA corrigido sem permissões vazias; 7cfede6 publicação da 0.0.3 validada; 7d651d6 README 0.0.3 (mensagem com "0.3.0" por engano).
+- A 0.0.4 (07/12/2026) está só local, nesta pasta: limpeza, docs e correção iOS no código, sem commit nem publicação ainda.
 - Este checkpoint não altera código, saves, repositórios Destinia ou credenciais. Projeto de fã não oficial; distribuição de conteúdo protegido requer permissões aplicáveis.

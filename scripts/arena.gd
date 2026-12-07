@@ -2,19 +2,45 @@ extends Node2D
 const RPG=preload("res://scripts/rpg.gd")
 const Saves=preload("res://scripts/save_store.gd")
 const Controls=preload("res://scripts/controls.gd")
+const Maps=preload("res://scripts/maps.gd")
+const Bosses=preload("res://scripts/bosses.gd")
+const Quests=preload("res://scripts/quests.gd")
+const NPCs=preload("res://scripts/npcs.gd")
+const PixelArt=preload("res://scripts/pixel_art.gd")
+const Spells=preload("res://scripts/spells.gd")
+const AudioBank=preload("res://scripts/audio.gd")
+const CloudSave=preload("res://scripts/cloud_save.gd")
 const MAP_SIZE=Vector2(1120,720)
 const VIEW=Vector2(640,360)
 const CAMP=Vector2(120,220)
 const COLORS=[Color("aab1bb"),Color("69d29c"),Color("67a9ff"),Color("c58aff"),Color("ffd36d"),Color("ff667b")]
-const CATEGORIES=["Espírito amaldiçoado","Usuário de maldições","Feiticeiro hostil"]
+const CATEGORIES=["Espírito amaldiçoado","Usuário de maldições","Feiticeiro hostil","Maldição voadora","Maldição gigante","Feiticeiro de grau especial"]
 const WALLS=[Rect2(300,120,110,165),Rect2(720,410,120,140),Rect2(480,510,120,90)]
 var s:Dictionary={}
+var map_id:String="training"
+var map_size:Vector2=MAP_SIZE
+var walls:Array=WALLS
+var camp_pos:Vector2=CAMP
+var bosses:Array[Dictionary]=[]
+var talk_npc:String=""
+var talk_actions:Array=[]
 var pos= CAMP
 var facing=Vector2.RIGHT
 var camera=Vector2.ZERO
 var enemies:Array[Dictionary]=[]
 var drops:Array[Dictionary]=[]
 var rng=RandomNumberGenerator.new()
+var pixel_art: PixelArt = null
+var audio: AudioBank = null
+var spell_cooldowns: Dictionary = {}
+var spell_slots: Array = []
+var l2_time := -99.0
+var r2_time := -99.0
+var domain_time := -99.0
+var pending_slot := -1
+var pending_slot_time := -99.0
+var cloud: CloudSave = null
+var cloud_manual_sync := false
 var menu=""
 var cursor=0
 var notice=""
@@ -130,21 +156,33 @@ func draw_touch_controls() -> void:
 
 func _ready() -> void:
 	Controls.setup()
+	pixel_art=PixelArt.new()
+	var loaded_art:int=pixel_art.preload_all()
+	print("Pixel art: %d/6 sprites" % loaded_art)
 	touch_mode=OS.has_feature("mobile") and Input.get_connected_joypads().is_empty()
 	rng.randomize()
 	var loaded:Dictionary=Saves.load_state()
 	s=RPG.fresh() if loaded.is_empty() else loaded
-	pos=Vector2(float(s.x),float(s.y)).clamp(Vector2(24,24),MAP_SIZE-Vector2(24,24))
-	if blocked(pos) or int(s.hp)<=0:
-		pos=CAMP
-		s.hp=RPG.max_hp(s)
-		s.ea=RPG.max_ea(s)
-	for i in range(9):
-		var home:Vector2=Vector2(470+(i%3)*240,100+floori(float(i)/3.0)*240)
-		var category:int=i%3
-		enemies.append({"home":home,"pos":home,"type":category,"hp":45+category*25,"max":45+category*25,"cd":0.0,"respawn":0.0})
+	s=RPG.ensure_progress(s)
+	audio=AudioBank.new()
+	add_child(audio)
+	spell_cooldowns=Spells.fresh_cooldowns()
+	spell_slots=Spells.fresh_slots()
+	if bool(s.get("audio_on",false)):
+		audio.set_enabled(true)
+	if bool(s.get("music_on",false)):
+		audio.set_music_enabled(true)
+	cloud=CloudSave.new()
+	add_child(cloud)
+	cloud.conflict_detected.connect(_on_cloud_conflict)
+	cloud.sync_finished.connect(_on_cloud_sync_finished)
+	cloud.sync_now()
+	if cloud.has_conflict():
+		menu="conflict"
+		cursor=0
+	setup_map()
 	Input.joy_connection_changed.connect(_controller_changed)
-	say("Treinamento • Explore, derrote inimigos e recolha loot.")
+	say(Maps.map_name(map_id)+" • Explore, derrote inimigos e recolha loot.")
 
 func _controller_changed(_device:int,connected:bool) -> void:
 	if not connected and Input.get_connected_joypads().is_empty():
@@ -162,6 +200,8 @@ func _notification(what:int) -> void:
 		reset_touch()
 		if not s.is_empty():
 			save_game(false)
+			if cloud != null:
+				cloud.sync_now()
 
 func say(message:String) -> void:
 	notice=message
@@ -170,16 +210,35 @@ func say(message:String) -> void:
 func save_game(show:bool=true) -> void:
 	s.x=pos.x
 	s.y=pos.y
+	s.map_id=map_id
 	var ok:bool=Saves.write_state(s)
+	if ok and cloud != null:
+		cloud.notify_local_save_changed(s)
 	if show:
 		say("Progresso salvo localmente." if ok else "Falha ao salvar. Backup preservado quando disponível.")
 	elif not ok:
 		say("Falha no salvamento automático.")
 
+func _on_cloud_conflict() -> void:
+	menu="conflict"
+	cursor=0
+	say("O progresso mudou no PC e no iPhone. Escolha qual manter.")
+
+func _on_cloud_sync_finished(_status:int) -> void:
+	if cloud_manual_sync:
+		cloud_manual_sync=false
+		if cloud != null:
+			say(cloud.status_text())
+
+func cloud_status_suffix() -> String:
+	if cloud == null:
+		return ""
+	return "   |   "+cloud.status_text()
+
 func blocked(p:Vector2) -> bool:
-	if p.x<18 or p.y<18 or p.x>MAP_SIZE.x-18 or p.y>MAP_SIZE.y-18:
+	if p.x<18 or p.y<18 or p.x>map_size.x-18 or p.y>map_size.y-18:
 		return true
-	for w in WALLS:
+	for w in walls:
 		if w.grow(12).has_point(p):
 			return true
 	return false
@@ -229,46 +288,95 @@ func _physics_process(dt:float) -> void:
 		s.ea=int(s.ea)-5
 		dash_time=0.18
 		invulnerable=0.24
+		if audio != null:
+			audio.play_sfx("dodge")
 	var speed:float=120.0+float(s.attrs.agilidade)*4.0
 	pos=move_safe(pos,(facing*speed*3.3 if dash_time>0 else direction*speed)*dt)
+	# Feiticos novos (slots L1/R1/L2/R2). L2/R2 nao lancam na hora: armam
+	# um pendente de 0.25 s para o acorde L2+R2 virar Dominio. Sem esse
+	# atraso, apertar L2+R2 lancaria Tecnica Reversa + Ataque a Alma +
+	# Dominio (3 feiticos de uma vez).
+	Spells.tick_cooldowns(spell_cooldowns,dt)
+	var now_sec:float=Time.get_ticks_msec()/1000.0
+	if action_pressed("spell_3"):
+		l2_time=now_sec
+		pending_slot=2
+		pending_slot_time=now_sec
+	if action_pressed("spell_4"):
+		r2_time=now_sec
+		pending_slot=3
+		pending_slot_time=now_sec
+	if l2_time>0.0 and r2_time>0.0 and Spells.domain_chord(l2_time,r2_time):
+		pending_slot=-1
+		pending_slot_time=-99.0
+		l2_time=-99.0
+		r2_time=-99.0
+		_cast_spell("domain")
+	elif pending_slot>=0 and now_sec-pending_slot_time>=0.25:
+		var slot_to_cast:int=pending_slot
+		pending_slot=-1
+		pending_slot_time=-99.0
+		if slot_to_cast==2:
+			l2_time=-99.0
+		else:
+			r2_time=-99.0
+		_cast_slot(slot_to_cast)
 	if action_pressed("attack") and attack_cd<=0:
 		var black:bool=combo_clock>=0.08 and combo_clock<=0.22
+		if audio != null:
+			audio.play_sfx("black_flash" if black else "attack")
 		hit(2.5 if black else 1.0,48.0,Color("ff3c58") if black else Color("e2ecff"),"BLACK FLASH!" if black else "")
 		combo_clock=0.0 if black else 0.48
 		attack_cd=0.24
 	elif action_pressed("heavy") and attack_cd<=0:
+		if audio != null:
+			audio.play_sfx("heavy")
 		hit(1.6,58.0,Color("ffd38a"),"")
 		attack_cd=0.55
-	elif action_pressed("divergent") and attack_cd<=0 and int(s.ea)>=10:
+	elif action_pressed("spell_1"):
+		_cast_slot(0)
+	elif action_pressed("spell_2"):
+		_cast_slot(1)
+	elif action_pressed("divergent") and not action_pressed("spell_3") and attack_cd<=0 and int(s.ea)>=10:
+		# Caminho legado (botao PUNHO no toque / analogico direito): so
+		# dispara se spell_3 nao foi apertado neste quadro, senao a tecla 3
+		# lancaria Punho Divergente + Tecnica Reversa ao mesmo tempo.
 		s.ea=int(s.ea)-10
 		hit(1.7+0.2*int(s.spell_level),76.0,Color("9e86ff"),"Punho Divergente")
 		attack_cd=0.55
-	if action_pressed("reinforce") and reinforce_time<=0 and int(s.ea)>=12:
+	if action_pressed("reinforce") and not action_pressed("spell_4") and reinforce_time<=0 and int(s.ea)>=12:
+		# Caminho legado (botao REF no toque / analogico direito): so
+		# dispara se spell_4 nao foi apertado neste quadro, senao a tecla 4
+		# lancaria Reforco + Ataque a Alma ao mesmo tempo.
 		s.ea=int(s.ea)-12
 		reinforce_time=6.0
 		say("Reforço amaldiçoado: +40% de dano.")
 	if action_pressed("hp") and RPG.consume(s,"hp"):
+		if audio != null:
+			audio.play_sfx("potion")
 		say("Poção de vida utilizada.")
 	if action_pressed("ea") and RPG.consume(s,"ea"):
+		if audio != null:
+			audio.play_sfx("potion")
 		say("Poção de energia utilizada.")
 	if action_pressed("interact"):
-		menu="shop" if pos.distance_to(CAMP)<85 else "inventory"
-		cursor=0
+		do_interact()
 	regen+=dt
 	if regen>=2.0:
 		regen=0.0
 		s.ea=mini(RPG.max_ea(s),int(s.ea)+1+floori(float(s.attrs.controle)/3.0))
 	update_enemies(dt)
+	update_bosses(dt)
 	if int(s.hp)<=0:
 		s.gold=maxi(0,int(s.gold)-10)
 		s.hp=RPG.max_hp(s)
 		s.ea=RPG.max_ea(s)
-		pos=CAMP
+		pos=camp_pos
 		invulnerable=2.0
 		say("Derrotado. Retorno ao acampamento (-10 G).")
 		save_game(false)
 	collect_drops(dt)
-	camera=(pos-VIEW/2).clamp(Vector2.ZERO,MAP_SIZE-VIEW)
+	camera=(pos-VIEW/2).clamp(Vector2.ZERO,map_size-VIEW)
 	autosave+=dt
 	if autosave>=15:
 		autosave=0
@@ -280,6 +388,28 @@ func hit(mult:float,reach:float,color:Color,message:String) -> void:
 	effect_color=color
 	if message!="":
 		say(message)
+	for boss in bosses:
+		if int(boss.hp)<=0:
+			continue
+		var boffset:Vector2=boss.pos-pos
+		if boffset.length()>reach or (boffset.length()>12 and facing.dot(boffset.normalized())<0.05):
+			continue
+		var bcrit:float=1.5 if rng.randf()<minf(0.35,0.03+float(s.attrs.agilidade)*0.007) else 1.0
+		var bbonus:float=1.4 if reinforce_time>0 else 1.0
+		boss.hp=maxi(0,int(boss.hp)-roundi(float(RPG.damage(s))*mult*bcrit*bbonus))
+		if int(boss.hp)==0:
+			if audio != null:
+				audio.play_sfx("hit")
+			var reward:Dictionary=Bosses.grant_reward(s,rng,str(boss.id))
+			Quests.progress_on_boss(s,str(boss.id))
+			s.kills=int(s.kills)+1
+			if bool(reward.first_time):
+				var msg:String="CHEFE DERROTADO: "+str(boss.name)+"! +"+str(reward.xp)+" XP, +"+str(reward.gold)+" G"
+				if not Dictionary(reward.item).is_empty():
+					msg+=" • Loot: "+RPG.item_name(reward.item)
+				say(msg)
+			else:
+				say("Chefe derrotado de novo: +"+str(reward.xp)+" XP")
 	for enemy in enemies:
 		if int(enemy.hp)<=0:
 			continue
@@ -291,8 +421,11 @@ func hit(mult:float,reach:float,color:Color,message:String) -> void:
 		enemy.hp=maxi(0,int(enemy.hp)-roundi(float(RPG.damage(s))*mult*critical*bonus))
 		enemy.pos=move_safe(enemy.pos,offset.normalized()*14)
 		if int(enemy.hp)==0:
+			if audio != null:
+				audio.play_sfx("hit")
 			enemy.respawn=8.0
 			s.kills=int(s.kills)+1
+			Quests.progress_on_kill(s,map_id)
 			var old_level:int=int(s.level)
 			RPG.grant_xp(s,18+int(enemy.type)*12)
 			drops.append({"pos":enemy.pos,"kind":"gold","value":rng.randi_range(8,16)+int(enemy.type)*5,"ttl":35.0})
@@ -301,7 +434,48 @@ func hit(mult:float,reach:float,color:Color,message:String) -> void:
 			if rng.randf()<0.25:
 				drops.append({"pos":enemy.pos+Vector2(-12,8),"kind":"hp" if rng.randf()<0.5 else "ea","value":1,"ttl":35.0})
 			if int(s.level)>old_level:
+				if audio != null:
+					audio.play_sfx("level_up")
 				say("NÍVEL %d! +3 atributos / +1 habilidade" % int(s.level))
+
+func _cast_slot(i:int) -> void:
+	if i<0 or i>=spell_slots.size():
+		return
+	_cast_spell(String(spell_slots[i]))
+
+func _cast_spell(spell_id:String) -> void:
+	var res:Dictionary=Spells.cast(spell_id,s,spell_cooldowns)
+	if not bool(res.ok):
+		if audio != null:
+			audio.play_sfx("error")
+		say(String(res.motivo))
+		return
+	var fx:Dictionary=res.efeito
+	if audio != null:
+		audio.play_sfx("spell")
+	match String(fx.tipo):
+		"golpe","area":
+			hit(float(fx.mult),float(fx.alcance),Color("9e86ff"),String(fx.nome))
+		"buff":
+			reinforce_time=float(fx.duracao)
+			say("Reforço amaldiçoado: +40% de dano.")
+		"cura":
+			s.hp=mini(RPG.max_hp(s),int(s.hp)+RPG.max_hp(s)*int(fx.cura_pct)/100)
+			if audio != null:
+				audio.play_sfx("heal")
+			say("Técnica Reversa: ferimentos fechados.")
+		"sangramento":
+			hit(float(fx.mult),float(fx.alcance),Color("ff667b"),String(fx.nome))
+			# TODO: dano continuo de fx.dano_dot por fx.duracao segundos.
+			# Ainda nao existe variavel de sangramento nos inimigos; nao
+			# inventada aqui (fica para o update de monstros).
+		"dominio":
+			domain_time=Time.get_ticks_msec()/1000.0
+			if audio != null:
+				audio.play_sfx("domain")
+			say("Expansão de Domínio!")
+			# TODO: mult 2.0x por fx.duracao segundos (buff como
+			# reinforce_time); domain_time marca o inicio do dominio.
 
 func update_enemies(dt:float) -> void:
 	for enemy in enemies:
@@ -314,7 +488,7 @@ func update_enemies(dt:float) -> void:
 			continue
 		enemy.cd=maxf(0,float(enemy.cd)-dt)
 		var delta:Vector2=pos-enemy.pos
-		if delta.length()<200 and pos.distance_to(CAMP)>90:
+		if delta.length()<200 and pos.distance_to(camp_pos)>90:
 			if delta.length()>24:
 				enemy.pos=move_safe(enemy.pos,delta.normalized()*(48.0+float(enemy.type)*12.0)*dt)
 			elif float(enemy.cd)<=0 and invulnerable<=0:
@@ -352,7 +526,13 @@ func menu_rows() -> Array[String]:
 	var rows:Array[String]=[]
 	match menu:
 		"pause":
-			rows.assign(["Continuar","Inventário","Atributos","Feitiços","Salvar localmente","Voltar ao acampamento"])
+			rows.assign(["Continuar","Inventário","Atributos","Missões","Feitiços","Salvar localmente"])
+			rows.append("Som: "+("ligado" if audio != null and audio.is_on() else "desligado"))
+			rows.append("Música: "+("ligada" if audio != null and audio.music_enabled else "desligada"))
+			rows.append("Sincronizar (Drive)")
+			rows.append("Voltar ao acampamento")
+		"conflict":
+			rows.assign(["Manter save deste aparelho","Usar save do outro aparelho","Decidir depois"])
 		"inventory":
 			for item in s.bag:
 				rows.append(RPG.item_name(item)+" • "+RPG.RARITIES[int(item.tier)])
@@ -368,6 +548,36 @@ func menu_rows() -> Array[String]:
 			rows.assign(["Comprar poção HP — 15 G","Comprar poção EA — 15 G"])
 			for item in s.bag:
 				rows.append("Vender "+RPG.item_name(item)+" — %d G" % (5+int(item.power)*2))
+		"quests":
+			for q in Quests.active_list(s):
+				rows.append(String(q.name)+"  "+str(Quests.progress(s,String(q.id)))+"/"+str(q.target)+"  •  "+String(q.text))
+			if rows.is_empty():
+				rows.append("Nenhuma missão ativa. Fale com os NPCs.")
+			rows.append("Voltar")
+		"talk":
+			var npc:Dictionary=NPCs.get_npc(talk_npc)
+			talk_actions.clear()
+			for line in Array(npc.get("lines",[])):
+				rows.append(String(npc.name)+": "+String(line))
+				talk_actions.append({"kind":"line"})
+			for qid in NPCs.quests_offered(talk_npc):
+				var q:Dictionary=Quests.get_quest(str(qid))
+				if q.is_empty():
+					continue
+				if Quests.can_accept(s,str(qid)):
+					rows.append("Aceitar missão: "+String(q.name))
+					talk_actions.append({"kind":"accept","id":str(qid)})
+				elif Quests.can_complete(s,str(qid)):
+					rows.append("Entregar missão: "+String(q.name)+" (pronta!)")
+					talk_actions.append({"kind":"complete","id":str(qid)})
+				elif Quests.status(s,str(qid))=="active":
+					rows.append(String(q.name)+": "+str(Quests.progress(s,str(qid)))+"/"+str(q.target))
+					talk_actions.append({"kind":"line"})
+			if bool(npc.get("shop",false)):
+				rows.append("Abrir comércio")
+				talk_actions.append({"kind":"shop"})
+			rows.append("Sair da conversa")
+			talk_actions.append({"kind":"exit"})
 	return rows
 
 func handle_menu() -> void:
@@ -378,9 +588,12 @@ func handle_menu() -> void:
 		return
 	if rows.is_empty():
 		return
-	if action_pressed("up"):
+	# D-pad cima/baixo virou pocao (hp/ea) fora do menu; no menu, hp/ea
+	# voltam a navegar (o menu retorna antes do teste de pocao, entao nao
+	# ha risco de beber pocao aqui).
+	if action_pressed("up") or action_pressed("hp"):
 		cursor=posmod(cursor-1,rows.size())
-	if action_pressed("down"):
+	if action_pressed("down") or action_pressed("ea"):
 		cursor=posmod(cursor+1,rows.size())
 	if not action_pressed("attack"):
 		return
@@ -390,11 +603,50 @@ func handle_menu() -> void:
 				0: menu=""
 				1: menu="inventory"
 				2: menu="attributes"
-				3: menu="spells"
-				4: save_game()
-				5:
-					pos=CAMP
+				3: menu="quests"
+				4: menu="spells"
+				5: save_game()
+				6:
+					if audio != null:
+						audio.toggle()
+						if audio.is_on() and audio.music_enabled:
+							audio.start_music()
+						s.audio_on=audio.is_on()
+						save_game(false)
+						say("Som ligado." if audio.is_on() else "Som desligado.")
+				7:
+					if audio != null:
+						audio.set_music_enabled(not audio.music_enabled)
+						s.music_on=audio.music_enabled
+						save_game(false)
+						say("Música ligada." if audio.music_enabled else "Música desligada.")
+				8:
+					if cloud != null:
+						cloud_manual_sync=true
+						cloud.sync_now()
+						say(cloud.status_text())
+					else:
+						say("Cross-save desligado.")
+				9:
+					pos=camp_pos
 					menu=""
+			cursor=0
+		"conflict":
+			match cursor:
+				0:
+					if cloud != null:
+						cloud.resolve_conflict("local")
+					menu="pause"
+				1:
+					if cloud != null:
+						cloud.resolve_conflict("remote")
+						var reloaded:Dictionary=Saves.load_state()
+						if not reloaded.is_empty():
+							s=RPG.ensure_progress(reloaded)
+							setup_map()
+					menu="pause"
+				2:
+					menu="pause"
 			cursor=0
 		"inventory":
 			if RPG.equip(s,cursor):
@@ -410,6 +662,25 @@ func handle_menu() -> void:
 		"shop":
 			var ok:bool=RPG.buy(s,"hp" if cursor==0 else "ea") if cursor<2 else RPG.sell(s,cursor-2)
 			say("Transação concluída." if ok else "Transação indisponível.")
+		"quests":
+			menu="pause"
+			cursor=0
+		"talk":
+			if cursor>=0 and cursor<talk_actions.size():
+				var act:Dictionary=talk_actions[cursor]
+				match String(act.get("kind","")):
+					"accept":
+						if Quests.accept(s,String(act.id)):
+							say("Missão aceita: "+String(Quests.get_quest(String(act.id)).name))
+					"complete":
+						var rew:Dictionary=Quests.complete(s,rng,String(act.id))
+						if not rew.is_empty():
+							say("Missão entregue! +"+str(rew.xp)+" XP, +"+str(rew.gold)+" G")
+					"shop":
+						menu="shop"
+					"exit":
+						menu=""
+			cursor=0
 	cursor=clampi(cursor,0,maxi(0,menu_rows().size()-1))
 
 func label_at(at:Vector2,value:String,size:int=13,color:Color=Color.WHITE) -> void:
@@ -434,26 +705,53 @@ func _draw() -> void:
 	if s.is_empty():
 		return
 	draw_set_transform(-camera)
-	draw_rect(Rect2(Vector2.ZERO,MAP_SIZE),Color("323d47"))
-	for y in range(0,int(MAP_SIZE.y),32):
-		for x in range(0,int(MAP_SIZE.x),32):
+	draw_rect(Rect2(Vector2.ZERO,map_size),Maps.ground_color(map_id))
+	for y in range(0,int(map_size.y),32):
+		for x in range(0,int(map_size.x),32):
 			if (x/32+y/32)%2==0:
 				draw_rect(Rect2(Vector2(x,y),Vector2(32,32)),Color("35414b"))
 			draw_rect(Rect2(Vector2(x,y),Vector2(32,32)),Color("29343d"),false,1)
-	draw_rect(Rect2(CAMP-Vector2(65,55),Vector2(130,110)),Color("385747"))
-	label_at(CAMP+Vector2(-52,-24),"ACAMPAMENTO",11,Color("a4e6b6"))
-	label_at(CAMP+Vector2(-42,34),"Y / △ Comércio",10)
-	for wall in WALLS:
+	draw_rect(Rect2(camp_pos-Vector2(65,55),Vector2(130,110)),Color("385747"))
+	label_at(camp_pos+Vector2(-52,-24),"ACAMPAMENTO",11,Color("a4e6b6"))
+	label_at(camp_pos+Vector2(-42,34),"Y / △ Comércio",10)
+	for wall in walls:
 		draw_rect(wall,Color("202934"))
 		draw_rect(wall.grow(-5),Color("515d68"),false,2)
+	for portal in Maps.portals_for(map_id):
+		var pp:Vector2=portal.pos
+		draw_circle(pp,18,Color("67a9ff"))
+		draw_circle(pp,18,Color("e2ecff"),false,2)
+		label_at(pp+Vector2(-30,32),String(portal.label),10,Color("a9c8ff"))
+	for n in NPCs.for_map(map_id):
+		var np:Vector2=n.pos
+		sprite(np,Color("3f6b4f"),Color("e8d27a"))
+		label_at(np+Vector2(-24,28),String(n.name),10,Color("ffe9a8"))
 	for enemy in enemies:
 		if int(enemy.hp)<=0:
 			continue
 		var p:Vector2=enemy.pos
 		var kind:int=int(enemy.type)
-		sprite(p,[Color("65527d"),Color("73444d"),Color("374f75")][kind],Color("b2a0c1"),true)
+		# enemy_texture so cobre kind 0-2; kind 3,4,5 devolvem null e o
+		# desenho geometrico antigo continua (fallback).
+		var enemy_tex:Texture2D=pixel_art.enemy_texture(kind) if pixel_art != null else null
+		if enemy_tex != null:
+			PixelArt.draw_sprite(self,p,enemy_tex)
+		else:
+			sprite(p,[Color("65527d"),Color("73444d"),Color("374f75"),Color("4d6b8a"),Color("6b4d3a"),Color("8a3a4d")][kind],Color("b2a0c1"),true)
 		bar(p+Vector2(-18,-25),36,float(enemy.hp)/float(enemy.max),Color("eb6576"))
-		label_at(p+Vector2(-24,28),["Maldição","Usuário","Feiticeiro"][kind],10)
+		label_at(p+Vector2(-24,28),["Maldição","Usuário","Feiticeiro","Voadora","Gigante","Especial"][kind],10)
+	for boss in bosses:
+		if int(boss.hp)<=0:
+			continue
+		var bcol:Color=Bosses.get_boss(str(boss.id))["color"]
+		var boss_index:int=0 if str(boss.id)=="mahito" else 1
+		var boss_tex:Texture2D=pixel_art.boss_texture(boss_index) if pixel_art != null else null
+		if boss_tex != null:
+			PixelArt.draw_sprite(self,boss.pos,boss_tex)
+		else:
+			sprite(boss.pos,bcol,Color("1a1a1a"),true)
+		bar(boss.pos+Vector2(-30,-30),60,float(boss.hp)/float(boss.max),Color("ff667b"))
+		label_at(boss.pos+Vector2(-30,28),str(boss.name)+" (CHEFE)",11,Color("ff9db0"))
 	for d in drops:
 		var color:Color=Color("ffcd59") if d.kind=="gold" else Color("69d29c")
 		if d.kind=="item":
@@ -462,7 +760,14 @@ func _draw() -> void:
 		draw_circle(d.pos,7,Color(color,0.25),false,1)
 	if reinforce_time>0:
 		draw_circle(pos,22,Color("9076ec"),false,2)
-	sprite(pos,Color("252942"),Color("ee8794"))
+	# Pixel art do heroi (48x48, com espelho pela direcao). draw_sprite_flipped
+	# restaura o transform para -camera no fim (ver pixel_art.gd), entao o
+	# desenho seguinte (luvas equipadas etc.) nao quebra.
+	var hero_tex:Texture2D=pixel_art.get_texture("yuji") if pixel_art != null else null
+	if hero_tex != null:
+		PixelArt.draw_sprite_flipped(self,pos,hero_tex,facing.x<0,-camera)
+	else:
+		sprite(pos,Color("252942"),Color("ee8794"))
 	draw_rect(Rect2(pos+Vector2(-7,-5),Vector2(14,4)),Color("c74354"))
 	if not s.equipped.is_empty():
 		draw_rect(Rect2(pos+Vector2(-11,2),Vector2(4,5)),COLORS[int(s.equipped.tier)])
@@ -481,9 +786,10 @@ func _draw() -> void:
 	bar(Vector2(302,20),110,float(s.xp)/RPG.xp_needed(int(s.level)),Color("f2c464"))
 	label_at(Vector2(450,20),"%d G  •  %d abates" % [int(s.gold),int(s.kills)],12,Color("f2c464"))
 	label_at(Vector2(450,37),"HP x%d  EA x%d" % [int(s.potions_hp),int(s.potions_ea)],11)
+	label_at(Vector2(302,37),Maps.map_name(map_id),11,Color("a4e6b6"))
 	draw_rect(Rect2(0,328,640,32),Color(0.04,0.06,0.09,0.93))
-	label_at(Vector2(12,341),"Toque: analógico, ataque, esquiva e feitiços" if touch_mode else "A/✕ Ataque • B/○ Esquiva • LB/RB Poções • RS ←/→ Feitiços • Menu",11)
-	label_at(Vector2(12,354),"Bolsa / Menu / Save   |   v0.0.3   |   Save local" if touch_mode else "Y/△ Bolsa/Comércio   |   v0.0.3   |   Save local",10,Color("aab1bb"))
+	label_at(Vector2(12,341),"Toque: analógico, ataque, esquiva e feitiços" if touch_mode else "A/✕ Ataque • B/○ Esquiva • L1/R1/L2/R2 Feitiços • D-pad ↑↓ Poções • Menu",11)
+	label_at(Vector2(12,354),("Bolsa / Menu / Save   |   v0.0.4   |   Save local" if touch_mode else "Y/△ Bolsa/Comércio   |   v0.0.4   |   Save local")+cloud_status_suffix(),10,Color("aab1bb"))
 	if combo_clock>=0.08 and combo_clock<=0.22:
 		label_at(Vector2(235,315),"BLACK FLASH — ATAQUE!",14,Color("ff667b"))
 	if notice_time>0:
@@ -493,7 +799,7 @@ func _draw() -> void:
 		draw_rect(Rect2(0,0,640,360),Color(0,0,0,0.65))
 		draw_rect(Rect2(80,45,480,270),Color("17202e"))
 		draw_rect(Rect2(80,45,480,270),Color("737e9c"),false,2)
-		label_at(Vector2(98,69),{"pause":"MENU","inventory":"INVENTÁRIO","attributes":"ATRIBUTOS","spells":"FEITIÇOS","shop":"COMERCIANTE"}[menu],18)
+		label_at(Vector2(98,69),{"pause":"MENU","inventory":"INVENTÁRIO","attributes":"ATRIBUTOS","quests":"MISSÕES","talk":"CONVERSA","spells":"FEITIÇOS","shop":"COMERCIANTE","conflict":"CONFLITO DE SAVE"}[menu],18)
 		label_at(Vector2(98,88),"G %d • Pontos %d • Feitiços %d • Bolsa %d/40" % [int(s.gold),int(s.points),int(s.skill_points),s.bag.size()],12,Color("f2c464"))
 		var rows:Array[String]=menu_rows()
 		var first:int=clampi(cursor-4,0,maxi(0,rows.size()-8))
@@ -506,3 +812,105 @@ func _draw() -> void:
 		label_at(Vector2(98,303),"Toque para selecionar • OK confirma • Voltar" if touch_mode else "A/✕ Confirmar  •  B/○ Voltar  •  ↑↓ Navegar",12,Color("aab1bb"))
 	if touch_mode:
 		draw_touch_controls()
+
+func setup_map() -> void:
+	map_id=String(s.get("map_id","training"))
+	map_size=Maps.map_size(map_id)
+	walls=Maps.walls_for(map_id)
+	camp_pos=Maps.camp_point(map_id)
+	enemies.clear()
+	drops.clear()
+	bosses.clear()
+	for e in Maps.enemies_for(map_id):
+		var home:Vector2=Vector2(float(e.x),float(e.y))
+		var category:int=int(e.type)
+		enemies.append({"home":home,"pos":home,"type":category,"hp":45+category*25,"max":45+category*25,"cd":0.0,"respawn":0.0})
+	spawn_boss()
+	pos=Vector2(float(s.x),float(s.y)).clamp(Vector2(24,24),map_size-Vector2(24,24))
+	if blocked(pos) or int(s.hp)<=0:
+		pos=camp_pos
+		s.hp=RPG.max_hp(s)
+		s.ea=RPG.max_ea(s)
+
+func spawn_boss() -> void:
+	var boss_id:String=Maps.boss_for(map_id)
+	if boss_id=="":
+		return
+	var def:Dictionary=Bosses.get_boss(boss_id)
+	var bpos:Vector2=def["pos"]
+	bosses.append({"id":boss_id,"name":String(def.name),"pos":bpos,"hp":int(def.hp),"max":int(def.hp),"cd":2.0,"windup":0.0,"speed":float(def.speed),"damage":int(def.damage)})
+
+func update_bosses(dt:float) -> void:
+	for boss in bosses:
+		if int(boss.hp)<=0:
+			continue
+		boss.cd=maxf(0,float(boss.cd)-dt)
+		var delta:Vector2=pos-boss.pos
+		var home:Vector2=Bosses.get_boss(str(boss.id))["pos"]
+		if float(boss.windup)>0:
+			boss.windup=float(boss.windup)-dt
+			if float(boss.windup)<=0 and delta.length()<110 and invulnerable<=0:
+				s.hp=maxi(0,int(s.hp)-int(boss.damage))
+				invulnerable=0.8
+				var atks:Array=Bosses.get_boss(str(boss.id))["attacks"]
+				say(str(boss.name)+": "+str(atks[rng.randi_range(0,atks.size()-1)])+"!")
+		elif delta.length()<260 and pos.distance_to(camp_pos)>90:
+			if delta.length()>40:
+				boss.pos=move_safe(boss.pos,delta.normalized()*float(boss.speed)*dt)
+			elif float(boss.cd)<=0:
+				boss.windup=0.6
+				boss.cd=2.2
+				say(str(boss.name)+" prepara um golpe!")
+		elif boss.pos.distance_to(home)>4:
+			boss.pos=move_safe(boss.pos,(home-boss.pos).normalized()*30*dt)
+
+func nearest_npc() -> Dictionary:
+	var best:Dictionary={}
+	var best_d:float=70.0
+	for n in NPCs.for_map(map_id):
+		var d:float=pos.distance_to(Vector2(n.pos))
+		if d<best_d:
+			best_d=d
+			best=n
+	return best
+
+func nearest_portal() -> Dictionary:
+	var best:Dictionary={}
+	var best_d:float=60.0
+	for p in Maps.portals_for(map_id):
+		var d:float=pos.distance_to(Vector2(p.pos))
+		if d<best_d:
+			best_d=d
+			best=p
+	return best
+
+func do_interact() -> void:
+	var npc:Dictionary=nearest_npc()
+	if not npc.is_empty():
+		talk_npc=str(npc.id)
+		menu="talk"
+		cursor=0
+		return
+	var portal:Dictionary=nearest_portal()
+	if not portal.is_empty():
+		var dest:String=Maps.travel_to(s,portal)
+		if dest=="":
+			say("Precisa do nível "+str(portal.min_level)+" para ir para "+str(portal.label)+".")
+			return
+		travel_to_map(dest)
+		return
+	menu="shop" if pos.distance_to(camp_pos)<85 else "inventory"
+	cursor=0
+
+func travel_to_map(dest:String) -> void:
+	map_id=dest
+	s.map_id=dest
+	var spawn:Vector2=Maps.spawn_point(dest)
+	pos=spawn
+	s.x=spawn.x
+	s.y=spawn.y
+	save_game(false)
+	if cloud != null:
+		cloud.sync_now()
+	setup_map()
+	say("Chegou: "+Maps.map_name(dest)+".")
