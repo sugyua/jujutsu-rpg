@@ -1,7 +1,7 @@
 extends RefCounted
 ## PixelArt — carrega e desenha os sprites originais do Jujutsu RPG 0.0.4.
 ##
-## ARTE ORIGINAL: todos os PNGs em res://art/ foram desenhados do zero,
+## ARTE ORIGINAL: todos os 13 PNGs em res://art/ foram desenhados do zero,
 ## pixel por pixel, com formas simples (retangulos). NADA foi extraido de
 ## anime, jogo, filme ou internet. Nao ha traco, copia nem imagem de
 ## personagem existente: o heroi e um garoto generico de cabelo rosa e
@@ -26,16 +26,32 @@ const PATHS := {
 	"enemy_3": "res://art/enemy_3.png",
 	"boss_1": "res://art/boss_1.png",
 	"boss_2": "res://art/boss_2.png",
+	"enemy_4": "res://art/enemy_4.png",
+	"enemy_5": "res://art/enemy_5.png",
+	"enemy_6": "res://art/enemy_6.png",
+	"npc_gojo": "res://art/npc_gojo.png",
+	"npc_takuma": "res://art/npc_takuma.png",
+	"npc_nanami": "res://art/npc_nanami.png",
+	"npc_aoi": "res://art/npc_aoi.png",
 }
 
-## Nomes dos 3 tipos de inimigo que ja existem na arena (arena.gd usa
-## enemy.type 0, 1 e 2) e dos 2 chefoes novos (meta: 2 chefoes).
-const ENEMY_TEXTURES := ["enemy_1", "enemy_2", "enemy_3"]
+## Nomes dos 6 tipos de inimigo da arena (arena.gd usa enemy.type
+## 0..5: 0 Maldicao, 1 Usuario, 2 Feiticeiro, 3 Voadora, 4 Gigante,
+## 5 Especial) e dos 2 chefoes.
+const ENEMY_TEXTURES := ["enemy_1", "enemy_2", "enemy_3", "enemy_4", "enemy_5", "enemy_6"]
+
+## Sprite de cada NPC pelo id de npcs.gd (gojo, takuma, nanami, aoi).
+const NPC_TEXTURES := {
+	"gojo": "npc_gojo",
+	"takuma": "npc_takuma",
+	"nanami": "npc_nanami",
+	"aoi": "npc_aoi",
+}
 const BOSS_TEXTURES := ["boss_1", "boss_2"]
 
 var _cache: Dictionary = {}
 
-## Carrega um sprite pelo nome ("yuji", "enemy_1", ...). Devolve a
+## Carrega um sprite pelo nome ("yuji", "enemy_1", "npc_gojo", ...). Devolve a
 ## Texture2D ou null se o arquivo nao existir / nao carregar.
 func get_texture(sprite_name: String) -> Texture2D:
 	if _cache.has(sprite_name):
@@ -46,7 +62,7 @@ func get_texture(sprite_name: String) -> Texture2D:
 	_cache[sprite_name] = tex
 	return tex
 
-## Sprite do inimigo pelo tipo da arena (0, 1 ou 2).
+## Sprite do inimigo pelo tipo da arena (0..5).
 func enemy_texture(enemy_type: int) -> Texture2D:
 	if enemy_type < 0 or enemy_type >= ENEMY_TEXTURES.size():
 		return null
@@ -58,8 +74,15 @@ func boss_texture(boss_index: int) -> Texture2D:
 		return null
 	return get_texture(BOSS_TEXTURES[boss_index])
 
+## Sprite do NPC pelo id ("gojo", "takuma", "nanami", "aoi").
+## Devolve null se nao houver textura para esse NPC (fallback geometrico).
+func npc_texture(npc_id: String) -> Texture2D:
+	if not NPC_TEXTURES.has(npc_id):
+		return null
+	return get_texture(String(NPC_TEXTURES[npc_id]))
+
 ## Carrega todos os sprites de uma vez (chamar no _ready da arena).
-## Devolve quantos carregaram (esperado: 6).
+## Devolve quantos carregaram (esperado: 13).
 func preload_all() -> int:
 	var ok := 0
 	for sprite_name in PATHS.keys():
