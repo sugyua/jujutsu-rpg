@@ -223,3 +223,149 @@ var digest: PackedByteArray = verifier.sha256()
 
 ### O que ainda só o build prova
 Que o passo "Import and validate RPG scripts" passa no Godot 4.4.1, que L2/R2 disparam por eixo no iPhone + GameSir, que o Domínio só sai com os dois juntos em 0,25 s, e que o login PKCE funciona com o `code_challenge` corrigido (sem credencial Google, sem teste real). PR de correção aberto (ver abaixo); NÃO mergeado — merge pelo navegador, como na 0.0.4.
+
+## Publicação final — build passou, IPA pendente de download (2026-12-07 16:01)
+
+**Build PASSOU — confirmado de forma independente:** run #7 (47895313892), job `test-and-build` "succeeded Dec 7, 2026 in 1m 30s", duração total 6m 44s (~5 min na fila + 1m30s), commit 3886472 na main ("Merge pull request #2 from sugyua/update/0.0.4-fix", 2026-12-07T18:50:11Z). Todos os 10 passos verdes, incluindo "Import and validate RPG scripts", que tinha falhado no run #6. PR #2 mergeado; tag `jujutsu-rpg-v0.0.4` ainda NÃO existe; nenhuma release 0.0.4 criada; nada publicado na loja ainda.
+
+**Artefato NÃO reconfirmado de forma independente:** o valor 22.920.475 bytes (~21,9 MB), expiração 21/12/2026, e logs 3.481 bytes continuam sendo só o relato anterior. O conector GitHub não tem ferramenta de Actions/artefatos, a API pública estava com rate limit, e a página do run servia um snapshot em cache das 18:56 UTC ("In progress", sem artefatos). Não inventar esses números como conferidos — confirmar no download, pelo navegador logado como sugyua.
+
+**Local, conferido em 2026-12-07:** nenhum `.ipa` nem `.zip` em ~/workspace/jujutsu-rpg-0.0.4/; 14 arquivos `.gd`, 3.092 linhas (+16 vs 3.076 da integração: arena.gd 916→928, controls.gd 55→59, da correção do run #6); pasta com 49 arquivos, VERSION 0.0.4.
+
+**Material preparado (só local, nada publicado):**
+- [PUBLICACAO-0.0.4-PRONTA.md](sandbox://workspace/jujutsu-rpg-0.0.4/PUBLICACAO-0.0.4-PRONTA.md) — padrão da 0.0.3 replicado (workflow publish-jujutsu-003.yml, release jujutsu-rpg-v0.0.3 prerelease, --latest=false, IPA + SHA256SUMS.txt), entrada atual da loja, entrada nova da 0.0.4 com size e SHA256 como A PREENCHER, passo a passo da release e da source.json. Atenção: não existe publish-jujutsu-004.yml no repo — criar copiando o da 0.0.3 (run-id 47895313892, alvo 3886472cabdf5dc50dccc0be8f2782f8f71cce75) ou criar a release manualmente com `gh release create`.
+- [CHECKLIST-IPA-0.0.4.md](sandbox://workspace/jujutsu-rpg-0.0.4/CHECKLIST-IPA-0.0.4.md) — tamanho esperado, como conferir SHA256, limite de 25 MB do upload web (22,9 MB está ABAIXO, então o upload web deve funcionar, diferente do Card Collector de 71 MB), e teste no iPhone.
+
+**O que falta (precisa do navegador logado como sugyua — subagente genérico não pode fazer):**
+1. Baixar o artefato `JujutsuRPG-iOS-0.0.4-unsigned` do run #7 UMA vez, guardar em ~/workspace/jujutsu-rpg-0.0.4/, conferir tamanho e SHA256 contra o SHA256SUMS.txt do artefato. Não baixar de novo à toa.
+2. Criar a release `jujutsu-rpg-v0.0.4` (prerelease) com o IPA + SHA256SUMS.txt.
+3. Editar `sugyua/sugyua-store/source.json`: 0.0.4 no topo, 0.0.3 mantida abaixo, 0.0.2 sai (loja só guarda 2 versões), outros apps intactos (Card Collector 0.1.4, Destinia 0.5.7.41, CompanionStudio 0.2.1).
+4. Verificar de forma independente: link cru do IPA retorna 200 com o tamanho certo; source.json mostra 0.0.4 no topo.
+5. Marcio no iPhone: atualizar a fonte na SideStore, instalar por cima da 0.0.3 sem apagar, testar mapas/chefões/missões/atalhos L1/R1/L2/R2 e domínio, e ouvir o som (nunca foi ouvido).
+
+## Gráficos melhorados — 2026-12-07
+
+Trabalho só local, nada publicado no GitHub nem na loja. Nada executado,
+compilado ou rodado — verificado só por leitura, contagem e uma montagem
+visual dos sprites ampliados (legíveis: herói, 6 inimigos, 2 chefes, 4 NPCs).
+
+### O que mudou
+- **7 artes novas, 48×48, originais** (nada copiado de Jujutsu Kaisen ou
+  Destinia): `art/enemy_4.png` (Maldição voadora, tipo 3), `art/enemy_5.png`
+  (Maldição gigante, tipo 4), `art/enemy_6.png` (Feiticeiro de grau
+  especial, tipo 5), `art/npc_gojo.png` (Gojo, o Mentor),
+  `art/npc_takuma.png` (Takuma, o Vendedor), `art/npc_nanami.png`
+  (Nanami, veterano) e `art/npc_aoi.png` (Aoi, moradora).
+- **6 artes antigas refeitas no mesmo estilo e tamanho** (yuji, enemy_1/2/3,
+  boss_1/2): mais detalhe — sombra no chão, luz e sombra nas roupas,
+  olhos e armas mais legíveis. Originais da 0.0.4 guardados em
+  `tools/backup-0.0.4-art/` (dá para voltar atrás). Gerador de todas as
+  13 em `tools/make_sprites.py` (Python + PIL, só retângulos).
+- **Total: 13 PNGs em `art/` (5.044 bytes)**, todos 48×48 RGBA, com
+  687 a 1.205 pixels opacos cada — nenhum vazio, nenhum quadrado em volta
+  (fundo transparente).
+- **Ligado no código:** `scripts/pixel_art.gd` 87→111 linhas — PATHS com
+  as 13, `ENEMY_TEXTURES` com 6 tipos, `npc_texture(id)` novo,
+  `preload_all()` agora espera 13. `scripts/arena.gd` 928→933 linhas —
+  NPCs desenham a textura com fallback geométrico, `print` no `_ready`
+  virou "%d/13 sprites".
+- **Barra de vida não cobre mais o sprite:** inimigo de y −25 para −32,
+  chefe de −30 para −32. O sprite vai até −24 e a barra tem 7 px, então
+  ela fica de −32 a −25, com 1 px de folga. Antes cobria 6 px do inimigo
+  e 1 px do chefe.
+
+### O que ainda ficou geométrico (nada de personagem)
+- Só os desenhos que não são personagens: chão xadrez, paredes, portais,
+  acampamento, gotas de loot, botões de toque e o herói quando a textura
+  falha (fallback de segurança). **Nenhum personagem ficou geométrico.**
+- `rpg.gd`, mapas, feitiços, som e save: intocados. Gameplay não mudou.
+
+### Conferido por leitura de volta
+- Delimitadores `()`, `[]`, `{}` equilibrados em todos os 12 `.gd` de
+  `scripts/`; sem mistura de espaço com tab.
+- As 13 entradas de PATHS existem em `art/`; os 4 ids de `npcs.gd`
+  (gojo, takuma, nanami, aoi) estão cobertos por `NPC_TEXTURES`; os 6
+  tipos de inimigo dos mapas (0–5) estão cobertos por `ENEMY_TEXTURES`.
+- Trechos alterados relidos: `pixel_art.gd` inteiro e o `_draw()` da
+  arena (NPCs, inimigos, chefes, barras).
+
+### Pronto para virar 0.0.5? Sim, só local
+- O código e a arte estão prontos para uma 0.0.5 — mas a versão nos
+  arquivos continua **0.0.4** (VERSION, project.godot, export_presets,
+  README etc. não foram mexidos). Subir para 0.0.5, gerar o build e
+  publicar na loja é o próximo passo, e precisa da aprovação do Marcio.
+- O que só o iPhone prova: se os sprites ficam legíveis na tela pequena,
+  se a barra fora do sprite ficou boa, e se algum NPC/inimigo novo
+  aparece no mapa certo.
+
+## Publicação — 0.0.5 com os gráficos novos (2026-12-07)
+
+Marcio aprovou "Sim, gera a 0.0.5 com os gráficos novos" em 2026-12-07
+17:03. Base: main em 3886472 (merge do PR #2, 0.0.4 publicada na loja).
+
+### Versão subida para 0.0.5 (build 5)
+- `VERSION` 0.0.5; `project.godot` `config/version="0.0.5"`;
+  `export_presets.cfg` `short_version="0.0.5"`, `version="5"`.
+- Workflow `.github/workflows/native-ios.yml`: pre-flight exige
+  `short_version="0.0.5"`, `CFBundleShortVersionString="0.0.5"`,
+  `CFBundleVersion="5"`, artefato `JujutsuRPG-iOS-0.0.5-unsigned`.
+  Gatilho ganhou `art/**` — antes, mudar só a arte não disparava o
+  build (só project.godot, scenes, scripts, tests, export_presets e o
+  próprio workflow disparavam).
+- HUD em `scripts/arena.gd`: `v0.0.5`. Docs: README, CONTINUAR,
+  CHANGELOG (seção 0.0.5 no topo; seção 0.0.4 corrigida para
+  "publicada na loja", run #7, IPA 23.001.092 bytes), AGENTS.md
+  (versão atual 0.0.5), docs/IOS_TEST.md (teste 0.0.5) e docs/ARTE.md
+  (título 0.0.5).
+- Menções a 0.0.4 que restam são históricas (entradas do CHANGELOG,
+  docs de limpeza, comentários "item 9 da 0.0.4" nos scripts) — de
+  propósito, não são divergência. A `source.json` do repo continua
+  oferecendo a 0.0.1 (a loja Sugyua Store é outro repo e oferece a
+  0.0.4); nada fictício foi colocado nela.
+
+### Conferido por leitura de volta
+- 13 PNGs em `art/`, todos 48×48 RGBA: yuji 504, enemy_1 331,
+  enemy_2 362, enemy_3 389, enemy_4 401, enemy_5 388, enemy_6 416,
+  boss_1 345, boss_2 415, npc_aoi 356, npc_gojo 351, npc_nanami 400,
+  npc_takuma 386 bytes (total 5.044). As 13 entradas de PATHS em
+  `scripts/pixel_art.gd` existem em `art/`; ENEMY_TEXTURES cobre os
+  6 tipos; os 4 ids de `npcs.gd` (gojo, takuma, nanami, aoi) estão
+  cobertos; barras de vida em y −32 no inimigo e no chefe.
+- Delimitadores equilibrados em `scripts/arena.gd` (933 linhas) e
+  `scripts/pixel_art.gd` (111 linhas); sem mistura de espaço com tab.
+- Referências do workflow conferidas: project.godot (com
+  `import_etc2_astc=true`), scenes/*.tscn (3), scripts/*.gd (12),
+  tests/test_rpg.gd e test_spells_audio.gd, export_presets.cfg —
+  todos existem. `ios-test-icon.png` e `builds/ios/JujutsuRPG.xcodeproj`
+  são gerados dentro do próprio run, como na 0.0.4.
+
+### Envio ao GitHub — ramo update/0.0.5, PR aberta, NÃO mergeada
+- Arquivos de TEXTO enviados pelo conector (lista no relatório do
+  coordenador / PR): VERSION, project.godot, export_presets.cfg,
+  README.md, CONTINUAR.md, CHANGELOG.md, AGENTS.md, docs/ARTE.md,
+  docs/IOS_TEST.md, scripts/arena.gd, scripts/pixel_art.gd,
+  tools/make_sprites.py (novo no repo), RELATORIO-0.0.4.md.
+- **NÃO enviados pelo conector (binário / workflow, lição da 0.0.4):**
+  os 13 PNGs de `art/` e `.github/workflows/native-ios.yml` (o
+  conector devolve 403 em `.github/workflows/*` e corrompe PNG).
+  Vão pelo navegador, como na 0.0.4.
+- **NÃO enviados de propósito:** `tools/backup-0.0.4-art/*.png`
+  (backup local da arte antiga), `JujutsuRPG-iOS-0.0.4-unsigned.ipa`
+  e `SHA256SUMS.txt` (o IPA vai para a release, não para o repo),
+  `PUBLICACAO-0.0.4-PRONTA.md` e `CHECKLIST-IPA-0.0.4.md` (notas
+  locais de publicação), `source.json` (sem alteração).
+
+### O que falta (próximo passo, pelo navegador logado como sugyua)
+1. No ramo `update/0.0.5`, pela web: editar/subir
+   `.github/workflows/native-ios.yml` com o conteúdo local e subir
+   os 13 PNGs de `art/` (Add file > Upload files), conferindo os
+   tamanhos da lista acima.
+2. Conferir leitura de volta (workflow com 0.0.5/build 5/artefato
+   0.0.5 e gatilho `art/**`; PNGs com os tamanhos exatos).
+3. Só então mergear o PR. O workflow "Native iPhone prototype" deve
+   disparar pelo push no `main` e gerar o artefato
+   `JujutsuRPG-iOS-0.0.5-unsigned`.
+4. Depois: baixar o IPA uma vez, release `jujutsu-rpg-v0.0.5` e loja
+   (0.0.5 no topo, 0.0.4 abaixo, 0.0.3 sai — a loja só guarda 2
+   versões). Não existe `publish-jujutsu-005.yml` no repo — criar
+   copiando o da 0.0.3 ou criar a release manualmente, como na 0.0.4.

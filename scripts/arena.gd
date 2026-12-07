@@ -160,7 +160,7 @@ func _ready() -> void:
 	Controls.setup()
 	pixel_art=PixelArt.new()
 	var loaded_art:int=pixel_art.preload_all()
-	print("Pixel art: %d/6 sprites" % loaded_art)
+	print("Pixel art: %d/13 sprites" % loaded_art)
 	touch_mode=OS.has_feature("mobile") and Input.get_connected_joypads().is_empty()
 	rng.randomize()
 	var loaded:Dictionary=Saves.load_state()
@@ -736,21 +736,25 @@ func _draw() -> void:
 		label_at(pp+Vector2(-30,32),String(portal.label),10,Color("a9c8ff"))
 	for n in NPCs.for_map(map_id):
 		var np:Vector2=n.pos
-		sprite(np,Color("3f6b4f"),Color("e8d27a"))
+		var npc_tex:Texture2D=pixel_art.npc_texture(String(n.id)) if pixel_art != null else null
+		if npc_tex != null:
+			PixelArt.draw_sprite(self,np,npc_tex)
+		else:
+			sprite(np,Color("3f6b4f"),Color("e8d27a"))
 		label_at(np+Vector2(-24,28),String(n.name),10,Color("ffe9a8"))
 	for enemy in enemies:
 		if int(enemy.hp)<=0:
 			continue
 		var p:Vector2=enemy.pos
 		var kind:int=int(enemy.type)
-		# enemy_texture so cobre kind 0-2; kind 3,4,5 devolvem null e o
-		# desenho geometrico antigo continua (fallback).
+		# enemy_texture cobre kind 0-5; se um PNG faltar, devolve null e
+		# o desenho geometrico antigo continua (fallback).
 		var enemy_tex:Texture2D=pixel_art.enemy_texture(kind) if pixel_art != null else null
 		if enemy_tex != null:
 			PixelArt.draw_sprite(self,p,enemy_tex)
 		else:
 			sprite(p,[Color("65527d"),Color("73444d"),Color("374f75"),Color("4d6b8a"),Color("6b4d3a"),Color("8a3a4d")][kind],Color("b2a0c1"),true)
-		bar(p+Vector2(-18,-25),36,float(enemy.hp)/float(enemy.max),Color("eb6576"))
+		bar(p+Vector2(-18,-32),36,float(enemy.hp)/float(enemy.max),Color("eb6576"))
 		label_at(p+Vector2(-24,28),["Maldição","Usuário","Feiticeiro","Voadora","Gigante","Especial"][kind],10)
 	for boss in bosses:
 		if int(boss.hp)<=0:
@@ -762,7 +766,7 @@ func _draw() -> void:
 			PixelArt.draw_sprite(self,boss.pos,boss_tex)
 		else:
 			sprite(boss.pos,bcol,Color("1a1a1a"),true)
-		bar(boss.pos+Vector2(-30,-30),60,float(boss.hp)/float(boss.max),Color("ff667b"))
+		bar(boss.pos+Vector2(-30,-32),60,float(boss.hp)/float(boss.max),Color("ff667b"))
 		label_at(boss.pos+Vector2(-30,28),str(boss.name)+" (CHEFE)",11,Color("ff9db0"))
 	for d in drops:
 		var color:Color=Color("ffcd59") if d.kind=="gold" else Color("69d29c")
@@ -801,7 +805,7 @@ func _draw() -> void:
 	label_at(Vector2(302,37),Maps.map_name(map_id),11,Color("a4e6b6"))
 	draw_rect(Rect2(0,328,640,32),Color(0.04,0.06,0.09,0.93))
 	label_at(Vector2(12,341),"Toque: analógico, ataque, esquiva e feitiços" if touch_mode else "A/✕ Ataque • B/○ Esquiva • L1/R1/L2/R2 Feitiços • D-pad ↑↓ Poções • Menu",11)
-	label_at(Vector2(12,354),("Bolsa / Menu / Save   |   v0.0.4   |   Save local" if touch_mode else "Y/△ Bolsa/Comércio   |   v0.0.4   |   Save local")+cloud_status_suffix(),10,Color("aab1bb"))
+	label_at(Vector2(12,354),("Bolsa / Menu / Save   |   v0.0.5   |   Save local" if touch_mode else "Y/△ Bolsa/Comércio   |   v0.0.5   |   Save local")+cloud_status_suffix(),10,Color("aab1bb"))
 	if combo_clock>=0.08 and combo_clock<=0.22:
 		label_at(Vector2(235,315),"BLACK FLASH — ATAQUE!",14,Color("ff667b"))
 	if notice_time>0:

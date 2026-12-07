@@ -1,11 +1,18 @@
 # Ponto de retomada — 07/12/2026
 
-Leia este arquivo primeiro ao continuar em outro chat, Codex ou Claude. O repositório oficial é https://github.com/sugyua/jujutsu-rpg (main, público). Autor/conta: sugyua. Versão atual: 0.0.4, protótipo técnico. Este documento registra decisões e estado verificado; não representa todas as funcionalidades prontas.
+Leia este arquivo primeiro ao continuar em outro chat, Codex ou Claude. O repositório oficial é https://github.com/sugyua/jujutsu-rpg (main, público). Autor/conta: sugyua. Versão atual: 0.0.5, protótipo técnico. Este documento registra decisões e estado verificado; não representa todas as funcionalidades prontas.
 
-> A 0.0.4 existe SÓ no código, local, nesta pasta. Nada foi publicado
-> no GitHub nem na loja. Não há IPA 0.0.4, e a correção da exportação
-> iOS só está provada depois de um run verde no GitHub Actions + teste
-> no iPhone.
+> A 0.0.5 existe SÓ no código, local, nesta pasta. Nada foi publicado
+> no GitHub nem na loja. Não há IPA 0.0.5, e a versão só está provada
+> depois de um run verde no GitHub Actions + teste no iPhone.
+> A 0.0.4 foi publicada na loja em 07/12/2026 (release
+> jujutsu-rpg-v0.0.4, IPA 23.001.092 bytes, build passou no run #7).
+
+## Gráficos melhorados 0.0.5 — pixel art completa
+- 13 sprites originais 48×48 em `art/`: herói, 6 inimigos (tipos 0–5), 2 chefões e 4 NPCs (gojo, takuma, nanami, aoi). Os 3 inimigos e 4 NPCs que ainda eram desenho geométrico ganharam arte própria; os 6 sprites da 0.0.4 foram refeitos com mais detalhe. Detalhe em docs/ARTE.md.
+- Barra de vida do inimigo e do chefe subiu para y −32: não cobre mais o sprite (antes cobria 6 px do inimigo e 1 px do chefe).
+- Nenhum personagem ficou geométrico — só chão, paredes, portais, acampamento, loot e botões de toque continuam geométricos.
+- Versão alinhada em 0.0.5 (build 5) em VERSION, project.godot, export_presets.cfg, README.md, CONTINUAR.md, CHANGELOG.md, workflow, HUD da arena e docs/IOS_TEST.md. O workflow agora também dispara com alteração em `art/**` (antes, só código/scene/teste/preset/workflow disparavam).
 
 ## Requisitos do usuário — preservar
 - Action RPG clássico inspirado o mais próximo possível na jogabilidade de Destinia da Gamevil, em pixel art 2D, combate em tempo real e visão superior. Não transformar em arena ou jogo de luta.
@@ -47,7 +54,8 @@ Leia este arquivo primeiro ao continuar em outro chat, Codex ou Claude. O reposi
 
 ## Versões publicadas e loja
 - Release jujutsu-rpg-v0.0.3 publicada em 2026-12-04T01:48:03Z, com `JujutsuRPG-iOS-0.0.3-unsigned.ipa` (22.940.376 bytes) e SHA256SUMS.txt. IPA validado (commit 7cfede6). Release jujutsu-rpg-v0.0.2 (correção de privacidade) também existe.
-- Mesmo assim, a `source.json` continua oferecendo só a 0.0.1 do Jujutsu RPG. Promover a 0.0.3 — ou a 0.0.4 depois de validada — na loja é decisão do Marcio; não colocar versão nova na `source.json` sem IPA validado e acessível. Não inserir URL fictícia nem link temporário de Actions como download permanente.
+- Release jujutsu-rpg-v0.0.4 publicada em 2026-12-07, com `JujutsuRPG-iOS-0.0.4-unsigned.ipa` (23.001.092 bytes, SHA256 cc6f123a...) e SHA256SUMS.txt. Build passou no run #7 (47895313892, merge 3886472).
+- Mesmo assim, a `source.json` do repositório continua oferecendo só a 0.0.1 do Jujutsu RPG. A loja Sugyua Store (repo sugyua/sugyua-store) oferece a 0.0.4 no topo, com a 0.0.3 abaixo. Promover a 0.0.5 na loja é decisão do Marcio, depois de build validado; não colocar versão nova na `source.json` sem IPA validado e acessível. Não inserir URL fictícia nem link temporário de Actions como download permanente.
 - Fonte: https://raw.githubusercontent.com/sugyua/jujutsu-rpg/main/source.json . Não confundir artefato temporário de Actions com URL estável de download.
 
 ## Bagunça de versões corrigida na 0.0.4
@@ -55,7 +63,7 @@ Leia este arquivo primeiro ao continuar em outro chat, Codex ou Claude. O reposi
 - O commit 7d651d6 tem na mensagem "atualizar README para 0.3.0" por engano; a versão certa era 0.0.3. O conteúdo do README estava certo (0.0.3). Registrado aqui para não confundir.
 
 ## Próxima sessão — ordem de trabalho
-1. Rodar o workflow Native iPhone prototype no GitHub Actions com a 0.0.4 e conferir o run: pre-flight, exportação do projeto Xcode, build arm64 e IPA. Se falhar, ler o `export.log` do artefato de logs antes de mexer no código.
+1. Rodar o workflow Native iPhone prototype no GitHub Actions com a 0.0.5 e conferir o run: pre-flight, exportação do projeto Xcode, build arm64 e IPA. Se falhar, ler o `export.log` do artefato de logs antes de mexer no código.
 2. Gerar IPA arm64 nativo unsigned, verificar Payload/app, executável, Info.plist, SHA-256 e instalar pessoalmente no iPhone pelo SideStore. Manter bundle ID efetivo e conta nas atualizações; preservar save. Validar fluxo sem PC ligado.
 3. Executar checklist físico docs/IOS_TEST.md, GameSir, menus, safe area, pausa/retomada, save, estabilidade e FPS. Corrigir defeitos antes de expandir conteúdo.
 4. Definir distribuição pessoal/privada compatível com SideStore ou autorizada; somente após ter IPA validado, configurar fonte com URL direta estável, ícone original, versão/build/tamanho reais. Não publicar sem revisão de direitos. Não usar tokens públicos. Automatizar promoção de builds aprovados, não publicar cada commit.
@@ -70,5 +78,5 @@ Leia este arquivo primeiro ao continuar em outro chat, Codex ou Claude. O reposi
 - docs/LIMPEZA-0.0.4.md: o que foi removido do Card Collector e por quê.
 - CHANGELOG.md: alterações por versão.
 - Commits: 823c6c2 design inicial; 7af19aa cross-save; dc6ef71 controles; d3923ae RPG clássico; 14aad45 excluir Web; 3ec528d código protótipo; 452598f CI Windows; 5ea414c iPhone First; 7337ef1 fonte e SideStore; 290b563 controles multitouch 0.0.3; b423b0a IPA corrigido sem permissões vazias; 7cfede6 publicação da 0.0.3 validada; 7d651d6 README 0.0.3 (mensagem com "0.3.0" por engano).
-- A 0.0.4 (07/12/2026) está só local, nesta pasta: limpeza, docs e correção iOS no código, sem commit nem publicação ainda.
+- A 0.0.4 (07/12/2026) foi publicada na loja (release jujutsu-rpg-v0.0.4, IPA 23.001.092 bytes). A 0.0.5 (07/12/2026) está só local, nesta pasta: gráficos melhorados, sem commit nem publicação ainda.
 - Este checkpoint não altera código, saves, repositórios Destinia ou credenciais. Projeto de fã não oficial; distribuição de conteúdo protegido requer permissões aplicáveis.
