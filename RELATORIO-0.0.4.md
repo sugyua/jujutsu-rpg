@@ -186,3 +186,40 @@ Disparo: só `push` para `main` com alteração em `project.godot`, `scenes/**`,
 | `res://cloud_save_config.json` | Não é referência do workflow. O código (`cloud_save.gd`) trata a falta como `NOT_CONFIGURED` e o jogo segue só com save local — ausência intencional, sem credencial criada |
 
 **Referências quebradas do workflow: nenhuma.** As duas únicas ausências aparentes (`ios-test-icon.png` e `builds/ios/JujutsuRPG.xcodeproj`) são geradas dentro do próprio run, antes de serem usadas.
+
+## Correção do build 0.0.4 — 2026-12-07
+
+Build "Native iPhone prototype" run #6 (47883563566, merge c7cc8ba) FALHOU com exit code 1 no passo "Import and validate RPG scripts" (job test-and-build, 18 s). Sem IPA, sem release, sem loja.
+
+### Log exato — NÃO obtido por completo (honesto)
+A página do run só mostra "Process completed with exit code 1" (mais avisos de Node.js 20 depreciado e capacidade macOS). A API de jobs confirma: passos 1–5 OK, passo 6 falhou, passos 7–8 pulados. O download do log (`/actions/jobs/.../logs`) devolve HTTP 403 sem token, e o conector GitHub não tem ferramenta de Actions/logs. Nenhuma linha de erro do log foi inventada. O que o passo faz: `godot --editor --import` + grep por `SCRIPT ERROR:` / `Parse Error:` no import.log; depois roda `tests/test_rpg.gd` e smoke com o mesmo grep. Existe artefato `JujutsuRPG-iOS-build-logs` com import.log/smoke.log/export.log — só baixável com autenticação, pelo navegador.
+
+### Erro 1 — controls.gd linhas 39–40 (parse, provado pela doc oficial do Godot 4.4)
+```gdscript
+bind("spell_3",[KEY_3],[JOY_BUTTON_LEFT_TRIGGER])
+bind("spell_4",[KEY_4],[JOY_BUTTON_RIGHT_TRIGGER])
+```
+`JOY_BUTTON_LEFT_TRIGGER` e `JOY_BUTTON_RIGHT_TRIGGER` NÃO existem no enum `JoyButton` do Godot 4.4 (só A/B/X/Y, ombros, D-pad, Start/Back etc.). L2/R2 são eixos `JOY_AXIS_TRIGGER_LEFT = 4` e `JOY_AXIS_TRIGGER_RIGHT = 5`. Como `arena.gd` dá preload em `controls.gd`, a cena principal também falhava ao carregar.
+Correção aplicada:
+- `scripts/controls.gd`: `bind("spell_3",[KEY_3],[],[[JOY_AXIS_TRIGGER_LEFT,1.0]])` e `bind("spell_4",[KEY_4],[],[[JOY_AXIS_TRIGGER_RIGHT,1.0]])` — gatilhos vão no 4º parâmetro `axes` do `bind()`; o limiar real é o deadzone 0.38 do `InputMap.add_action`. spell_1 (tecla 1/L1), spell_2 (tecla 2/R1), poções no D-pad, divergent/reinforce no analógico direito: intocados.
+- `scripts/arena.gd`: gatilho é eixo analógico, não botão — novas `l2_down`/`r2_down` e só vale o primeiro quadro do aperto (borda de subida). Sem isso, segurar L2 rearmaria o pendente sem parar e qualquer R2 depois viraria Domínio. Acorde L2+R2 em 0,25 s e pendente de 0,25 s continuam iguais. Comportamento mantido: segurar L2 e só depois apertar R2 NÃO vira Domínio (mudança de regra, não correção).
+
+### Erro 2 — cloud_save.gd linha 821 (parse, provado pela doc oficial do Godot 4.4)
+```gdscript
+var digest: PackedByteArray = verifier.sha256()
+```
+`String.sha256()` não existe no Godot 4.4 — existia no Godot 3 e foi renomeado. Correção: `verifier.sha256_buffer()` (devolve PackedByteArray). Linha 178 (`JSON.stringify(state).sha256_text()`) está CORRETA e não foi mexida — `sha256_text()` existe e devolve a string hexadecimal esperada.
+
+### Erro 3 — cloud_save.gd linha 231 (runtime, não parse)
+`code = _read_loopback_code(peer)` sem `await` — a função contém `await`, então sem ele devolvia um `GDScriptFunctionState`, não a String do código OAuth, e o login no PC sempre falharia. Correção: `code = await _read_loopback_code(peer)`. Auditoria completa: nenhuma outra chamada sem `await` a função async restou em `cloud_save.gd`.
+
+### O que NÃO é erro de parse (deixado como está)
+`arena.gd` chama `cloud.sync_now()` e `cloud.resolve_conflict()` sem `await` — é GDScript válido (fire-and-forget, sincronização em segundo plano, valor descartado). Não derruba o import. Vale avaliar depois se alguma delas deveria esperar o resultado.
+
+### Conferido por leitura de volta
+- Grep em todos os `.gd`: nenhum `JOY_BUTTON_*_TRIGGER` e nenhum `.sha256()` restantes; nenhum outro `JOY_BUTTON_*`/`JOY_AXIS_*` inexistente.
+- `scripts/controls.gd`, `scripts/arena.gd` (916 linhas) e `scripts/cloud_save.gd` (848 linhas) relidos por inteiro após a edição; todas as constantes e funções usadas existem.
+- Só esses 3 arquivos mudaram nesta correção.
+
+### O que ainda só o build prova
+Que o passo "Import and validate RPG scripts" passa no Godot 4.4.1, que L2/R2 disparam por eixo no iPhone + GameSir, que o Domínio só sai com os dois juntos em 0,25 s, e que o login PKCE funciona com o `code_challenge` corrigido (sem credencial Google, sem teste real). PR de correção aberto (ver abaixo); NÃO mergeado — merge pelo navegador, como na 0.0.4.

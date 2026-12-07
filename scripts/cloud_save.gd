@@ -232,7 +232,7 @@ func sign_in_desktop() -> bool:
 	while Time.get_ticks_msec() / 1000.0 < deadline:
 		if server.is_connection_available():
 			var peer: StreamPeerTCP = server.take_connection()
-			code = _read_loopback_code(peer)
+			code = await _read_loopback_code(peer)
 			break
 		await get_tree().create_timer(0.2).timeout
 	server.stop()
@@ -818,7 +818,7 @@ func _form_encode(params: Dictionary) -> String:
 	return "&".join(parts)
 
 func _code_challenge(verifier: String) -> String:
-	var digest: PackedByteArray = verifier.sha256()
+	var digest: PackedByteArray = verifier.sha256_buffer()
 	return _base64url(digest)
 
 func _base64url(data: PackedByteArray) -> String:
