@@ -1,0 +1,167 @@
+# Relatório — Jujutsu RPG 0.0.4 (só local)
+
+Data: 2026-12-07. Repo base: sugyua/jujutsu-rpg, versão 0.0.3. Nova versão local: **0.0.4**.
+Pasta: `~/workspace/jujutsu-rpg-0.0.4/` — **41 arquivos, 268 KB**.
+**Nada publicado no GitHub nem na loja. Nada executado, compilado ou testado rodando o jogo. Tudo conferido só por leitura.**
+
+## Resumo por item (pronto / pendente)
+
+| Item | Estado local | O que falta de verdade |
+|---|---|---|
+| 1. Limpar o repo | Pronto no código | Decisão do Marcio sobre releases/histórico no GitHub |
+| 2. Arrumar docs p/ 0.0.4 | Pronto | Nada — só manter sincronizado |
+| 3. Confirmar o iOS | Pronto no código, **NÃO provado** | Run verde no Actions + teste no iPhone; não há IPA 0.0.4 |
+| 4. Pixel art | Pronto (6 sprites) | Ver no jogo se fica legível e se cobre a barra de vida |
+| 5. Mais mapas (1→3) | Pronto no código | Jogar os 3 mapas no iPhone/PC |
+| 6. Chefões (2) | Pronto no código | Lutar com Mahito e Jogo de verdade |
+| 7. Missões e NPCs | Pronto no código | Aceitar/entregar missões, comprar/vender |
+| 8. Cross-save Drive | Pronto só a estrutura, **NÃO funciona sem conta** | Projeto Google Cloud/OAuth, plugin iOS, teste ida-e-volta |
+| 9. Mais feitiços (até 8) | Pronto no código | Testar atalhos no controle de verdade |
+| 10. Som e música | Pronto no código, desligado | Ouvir no iPhone — nunca foi ouvido |
+
+## O que mudou
+
+### 1–3 — Limpeza, docs e iOS
+- Card Collector fora: NÃO copiados `card-collector-ios.yml`, `fix-published-ios-privacy.yml`, `card-collector/CardCollectorApp.swift`; entrada do Card Collector removida da `source.json` (só Jujutsu RPG listado, validado como JSON).
+- Atenção: `fix-published-ios-privacy.yml` na verdade repara o IPA do Jujutsu 0.0.1→0.0.2, não é código do Card Collector — não foi copiado por instrução, e a mesma limpeza já existe no `native-ios.yml`. Decidir no repo se apaga ou mantém.
+- Docs para 0.0.4: README (42 linhas), CONTINUAR (74), CHANGELOG (25, com 0.0.2 e 0.0.3 que faltavam), VERSION `0.0.4`, AGENTS (14), project.godot só com `config/version` 0.0.3→0.0.4, export_presets.cfg (50, `short_version` 0.0.4, ícone 1024x1024), docs/IOS_TEST (48), docs/LIMPEZA-0.0.4.md (57).
+- iOS: causa da falha de 02/12 (run 46883054864, log em branco) identificada como falta de `textures/vram_compression/import_etc2_astc=true` no commit 5ea414c — o exportador invalida o preset sem mensagem. A opção já estava no project.godot atual e a 0.0.3 gerou IPA validado (04/12, 22.940.376 bytes). Na 0.0.4, pre-flight novo no `native-ios.yml` (160 linhas) que falha com mensagem clara se faltar ETC2/ASTC, Team ID, bundle ID, ícone ou templates. **Não provado: só um run verde + teste no iPhone provam.**
+
+### 4 — Pixel art (original, nada extraído)
+- 6 PNGs 48×48 em `art/` (2.575 bytes no total): yuji.png, enemy_1.png (Bolha sombria), enemy_2.png (Capuz cinza), enemy_3.png (Soldado azul), boss_1.png (Rei Sombra), boss_2.png (General Carmesim). Desenhados do zero com Python+PIL, só retângulos.
+- `scripts/pixel_art.gd` (87 linhas): carrega os 6, desenha com fallback para o desenho geométrico antigo se um PNG faltar — o jogo nunca trava por causa da arte.
+- Docs: `docs/ARTE.md` (48 linhas), `docs/ARTE-INTEGRACAO.md` (85 linhas, trecho para ligar na arena — arena.gd NÃO foi editada por este grupo).
+
+### 5–7 — Mapas, chefões, missões e NPCs
+- `scripts/arena.gd` 508→701 linhas (portal de troca de mapa, chefe, NPCs, menu Missões; combate antigo intacto), `scripts/rpg.gd` 127→143 linhas (`map_id`, `quests`, `bosses_defeated`; `ensure_progress()` preenche saves antigos sem apagar nada; cap 20 mantido).
+- 3 mapas: Treino, Floresta Amaldiçoada e Cidade em Ruínas (`scripts/maps.gd` 105 linhas; `scenes/map_forest.tscn` e `map_city.tscn` novas; 33 inimigos no total, 3 novos tipos para chegar aos 6 da meta).
+- 2 chefões (`scripts/bosses.gd` 83 linhas): Mahito (600 HP, Floresta) e Jogo (900 HP, Cidade); recompensa grande só na 1ª vitória, depois volta para farmar.
+- 6 missões em cadeia (`scripts/quests.gd` 120 linhas), 4 NPCs (`scripts/npcs.gd` 57 linhas) incluindo Takuma, o Vendedor (comerciante). Doc: `docs/MAPAS-MISSOES.md` (89 linhas).
+- É Action RPG clássico, não arena/luta.
+
+### 8 — Cross-save Google Drive (só estrutura)
+- `scripts/cloud_save.gd` (848 linhas): wrapper sobre o save local v1, revisão por número + SHA-256, fila offline persistente, conflito guarda os DOIS saves e pede escolha do jogador (`resolve_conflict`), nunca sobrescreve em silêncio, nunca mescla moedas/itens. OAuth PC com PKCE (loopback 127.0.0.1:8765); iOS recebe tokens por `set_tokens()` do SDK nativo.
+- Docs: `docs/CROSS_SAVE.md` (132 linhas), `docs/CROSS_SAVE_SETUP.md` (125 linhas, só placeholders `SEU_CLIENT_ID_AQUI`).
+- **NÃO está pronto de verdade:** sem projeto Google Cloud/OAuth real, sem teste ida-e-volta, sem teste de conflito real, sem plugin iOS do Google Sign-In, tokens ficam em `user://` até existir Keychain/Credential Manager. Sem `cloud_save_config.json`, fica desligado e o jogo usa só o save local.
+- Conferido: busca por credencial real (API key, `GOCSPX-`) — nenhum valor real; só nomes de variáveis e placeholders.
+
+### 9–10 — Feitiços e som
+- `scripts/spells.gd` (226 linhas): 8 feitiços — Punho Divergente, Reforço e Black Flash (mesmos números da 0.0.3) + Técnica Reversa, Ataque à Alma, Manipulação de Sangue, Santuário Malevolente, Expansão de Domínio. 4 atalhos (L1/R1/L2/R2); domínio é L2+R2 (janela 0,25 s).
+- `scripts/audio.gd` (206 linhas): 12 efeitos + trilha em acordes Lá menor–Fá–Dó–Sol, tudo gerado em código (`AudioStreamGenerator`), sem arquivo de áudio e sem música com copyright. **Desligado por padrão.**
+- `tests/test_spells_audio.gd` (143 linhas): 67 verificações de lógica. Doc: `docs/FEITICOS-SOM.md` (194 linhas) com trecho de integração.
+- Atenção: hoje poções usam L1/R1 — ao ligar os feitiços, mover as poções para o D-pad.
+
+## Arquivos restaurados pelo coordenador (base da 0.0.3, sem alteração)
+- `scripts/controls.gd`, `scripts/save_store.gd`, `tests/test_rpg.gd`, `.gitignore` — lidos pelo conector GitHub e copiados verbatim. O `.gitignore` já bloqueia `.env` e `credentials*.json`.
+
+## Conferido por leitura de volta (coordenador)
+- 41 arquivos na pasta; 14 arquivos `.gd`, 2.836 linhas de GDScript no total.
+- Versão `0.0.4` em VERSION, project.godot e export_presets.cfg; nenhum `0.0.3` nesses 3 arquivos.
+- `source.json` válido, só Jujutsu RPG listado.
+- "Card Collector" só aparece em docs/LIMPEZA-0.0.4.md e no registro curto da remoção em README/AGENTS/CHANGELOG/CONTINUAR — nenhum arquivo de código, workflow ou config o menciona, e nenhum arquivo do Card Collector foi copiado.
+- Nenhuma credencial real encontrada (só placeholders e nomes de variáveis OAuth).
+- Arte: 6 PNGs existem, todos 48×48 e >0 bytes.
+
+## Faltando na pasta local (gap, não escondido)
+- `GAME_DESIGN.md`, `docs/STORE_MIGRATION.md`, `.github/workflows/native-windows.yml`, `audit-ios-permissions.yml`, `publish-jujutsu-003.yml`, `publish-jujutsu-ios.yml` — estavam no repo base e nenhum grupo os copiou. Não afetam rodar o jogo, mas a pasta local NÃO é uma cópia completa do repo. Antes de publicar, completar ou decidir o que fica.
+
+## Integração — ligada em 2026-12-07
+Marcio disse "ligue tudo" em 2026-12-07 13:42. Coordenação em dois trabalhadores, um dono por arquivo, só local, nada publicado, nada executado/rodado/compilado — verificado só por leitura e contagem. Versão continua 0.0.4.
+
+### O que foi ligado, por arquivo/linha
+- **scripts/controls.gd — 34 → 55 linhas.** `spell_1` tecla 1/L1, `spell_2` tecla 2/R1, `spell_3` tecla 3/L2, `spell_4` tecla 4/R2. Poções movidas: `hp` D-pad cima, `ea` D-pad baixo, sem tecla de teclado. `divergent` (tecla 3 / analógico direito esquerda) e `reinforce` (tecla 4 / analógico direito direita) NÃO foram removidos — combate antigo continua.
+- **scripts/rpg.gd — 143 → 147 linhas.** `fresh()` ganhou `"audio_on": false, "music_on": false`; `ensure_progress()` preenche os dois com `false` em saves antigos sem apagar nada; `valid()` não precisou de ajuste (ignora chaves extras).
+- **scripts/arena.gd — 701 → 916 linhas (+215).**
+  - *Pixel art:* preloads `PixelArt`/`Spells`/`AudioBank`/`CloudSave` (linhas 9-12); `pixel_art = PixelArt.new()` + `preload_all()` no `_ready()` (159-161, esperado 6/6). Herói em `_draw()` com `draw_sprite_flipped` + fallback `sprite()` (766-770); inimigos com `enemy_texture(kind)` + fallback (736-740); chefões por id — `mahito`→0, `jogo`→1 — com fallback (747-753). NPCs continuam geométricos.
+  - *Feitiços:* `spell_cooldowns`/`spell_slots` carregados no `_ready()`; `_cast_slot()` (441) e `_cast_spell()` (446) com golpe/área, buff, cura 50% do HP máx, sangramento (golpe imediato + TODO de dano contínuo, sem variável inventada) e domínio (`domain_time` marcado + TODO do buff 2.0x/10 s, sem variável inventada). `Spells.tick_cooldowns` antes de `update_enemies(dt)`.
+  - *Som:* `audio = AudioBank.new()` + `add_child(audio)` no `_ready()` (nasce DESLIGADO; só liga se `s.audio_on` for true, e música só se `s.music_on` for true). Efeitos em ataque, pesado, Black Flash, esquiva, derrota de inimigo/chefe, poção, level up, feitiço, cura, domínio e erro — todos com guarda `audio != null`. HUD inferior atualizado: "L1/R1/L2/R2 Feitiços • D-pad ↑↓ Poções".
+  - *Menu de pausa (10 linhas):* 0 Continuar, 1 Inventário, 2 Atributos, 3 Missões, 4 Feitiços, 5 Salvar localmente, 6 Som: ligado/desligado, 7 Música: ligada/desligada, 8 Sincronizar (Drive), 9 Voltar ao acampamento. Som/música salvam `s.audio_on`/`s.music_on` no save. Ao religar o som com a música ligada, a trilha recomeça (`start_music()` no item 6).
+  - *Cross-save:* `cloud = CloudSave.new()` + `add_child(cloud)` no `_ready()`; `sync_now()` na entrada, em `save_game()` via `notify_local_save_changed(s)`, em `_notification()` ao pausar/fechar, em `travel_to_map()` (checkpoint), e no botão manual do pause (item 8, com `cloud_manual_sync` para só avisar no sync manual). Status na linha de baixo do HUD via `cloud.status_text()`. Menu `conflict` (3 linhas: manter deste aparelho / usar do outro / decidir depois) aberto pelo sinal `conflict_detected` e ao entrar se `has_conflict()`; `resolve_conflict("local"/"remote")` — ao escolher remoto, recarrega o save e chama `setup_map()`. Nunca sobrescreve em silêncio, nunca mescla moedas/itens. Nenhuma credencial criada, nenhum `cloud_save_config.json`. Sem config, fica em NOT_CONFIGURED e o jogo segue só local.
+
+### Decisões de conflito (documentadas no código)
+- **D-pad / movimento / menu:** `JOY_BUTTON_DPAD_UP/DOWN` removidos dos binds de movimento `up`/`down` (mover continua com WASD/setas + analógico esquerdo; D-pad esquerda/direita continua movendo). No menu, `handle_menu()` trata `hp` como cima e `ea` como baixo; o menu retorna antes do teste de poção, então navegar no menu não bebe poção.
+- **Tecla 3/4 — duplo lançamento:** tecla 3 é `spell_3` (Técnica Reversa) E `divergent` legado (Punho Divergente); tecla 4 é `spell_4` (Ataque à Alma) E `reinforce` legado (Reforço). Resolvido com `elif` + guarda: `spell_1`/`spell_2` são ramos `elif` na cadeia de ataque, e os blocos legados só disparam se `spell_3`/`spell_4` NÃO foram apertados no mesmo quadro. Botões PUNHO/REF do toque e analógico direito continuam lançando Punho/Reforço pelo caminho legado.
+- **Domínio L2+R2:** `spell_3`/`spell_4` não lançam na hora — armam `pending_slot` e só lançam depois de 0,25 s sem acorde. Se L2+R2 chegarem juntos (janela 0,25 s), o pendente é cancelado e só o Domínio sai. Sem isso, L2+R2 lançaria 3 feitiços (Reversa + Alma + Domínio). Custo: L2 ou R2 sozinho tem 0,25 s de atraso.
+- **Barra de vida x sprite 48x48:** sprite ocupa `pos ±24`; barra do inimigo em y −25..−18 cobre os 6 px de cima do sprite, mas a barra é desenhada DEPOIS, então continua visível — é o topo do sprite que fica escondido. No chefe, sobreposição de só 1 px (barra em −30..−23). Barra NÃO foi movida; para zero sobreposição, subir a barra do inimigo de −25 para −32.
+
+### Conferido por leitura de volta (coordenador)
+- Contagens: arena.gd 916, controls.gd 55, rpg.gd 147, spells.gd 226, audio.gd 206, pixel_art.gd 87, cloud_save.gd 848 linhas. Total GDScript na pasta subiu de 2.836 para 3.076 linhas (arena +215, controls +21, rpg +4, resto igual).
+- Todos os nomes usados em arena.gd existem: `Spells.cast/domain_chord/fresh_cooldowns/fresh_slots/tick_cooldowns`, `audio.play_sfx/toggle/set_music_enabled/is_on/start_music`, `cloud.sync_now/status_text/resolve_conflict/has_conflict/notify_local_save_changed`, `pixel_art.get_texture/enemy_texture/boss_texture/preload_all`, `PixelArt.draw_sprite/draw_sprite_flipped`. Nenhuma variável duplicada; título "CONFLITO DE SAVE" adicionado ao dicionário de títulos do menu; índices do pause conferidos (0-9) e dos outros menus intactos.
+- Mapas, portais, chefões, missões, NPCs, loja e combate antigo intactos (só o `elif`/guarda acima). Inimigos kind 3, 4 e 5 não têm textura e continuam no desenho geométrico (fallback).
+- Nenhuma credencial real: só placeholders e nomes de variáveis OAuth (busca por `GOCSPX-` vazia; `cloud_save_config.json` não existe na pasta).
+
+### O que ficou pendente (só o teste no iPhone/PC pode provar)
+- Som e música **nunca foram ouvidos** — volume, chiado, atraso, trilha repetitiva só no iPhone.
+- Atalhos no controle de verdade (DualSense / GameSir X5 Lite): L1/R1/L2/R2 lançam os feitiços certos? L2+R2 abre o Domínio sem disparar Reversa/Alma? O atraso de 0,25 s atrapalha?
+- Pixel art carrega 6/6 e fica legível na tela? A sobreposição de 6 px da barra no sprite do inimigo incomoda?
+- Botões PUNHO/REF do toque e analógico direito ainda lançam Punho/Reforço.
+- Cross-save real: sem projeto Google Cloud/OAuth, sem plugin iOS — sync, conflito e vai-e-volta PC/iPhone NÃO testados e nem dá para testar sem configurar.
+- TODOs no código: dano contínuo de sangramento e buff 2.0x do Domínio por 10 s (só o tempo de início está marcado em `domain_time`).
+- iOS continua não provado: sem run verde no Actions nem IPA 0.0.4; pasta local completada em 2026-12-07 (ver "Publicação — pasta completada em 2026-12-07").
+
+## O que precisa do Marcio
+1. **Aprovar ou não publicar** a 0.0.4 no GitHub e na loja — nada foi enviado.
+2. **Testar no iPhone** (instalar por cima, sem apagar): mapas, chefões, missões, comerciante, atalhos no controle, e ouvir o som — ele nunca foi ouvido.
+3. **Decidir no GitHub:** apagar/mover as releases card-collector-v0.0.1/v0.0.2 e o histórico com arquivos do Card Collector; promover 0.0.3 ou 0.0.4 na loja (a source.json local ainda oferece a 0.0.1).
+4. **Cross-save:** criar o projeto Google Cloud / OAuth (só com as instruções em docs/CROSS_SAVE_SETUP.md) — sem isso, o cross-save fica desligado.
+
+## Publicação — pasta completada em 2026-12-07
+
+Trabalho só local: nada enviado ao GitHub nem à loja. Origem: ramo `main` do repo `sugyua/jujutsu-rpg`, commit de referência `7d651d63d8b198b3d853c8f0f83a8c84a0e15737` (lido via conector GitHub).
+
+### Arquivos copiados (verbatim do GitHub, conferência por SHA-1 de blob Git)
+
+| Arquivo | Tamanho | SHA-1 do blob (igual ao do GitHub) |
+|---|---|---|
+| `GAME_DESIGN.md` | 16.082 bytes | `ca91a33747c86e87d0dd0f7fa332e6240409a340` |
+| `docs/STORE_MIGRATION.md` | 1.983 bytes | `e12bfa6ca20927725eb5c26febe3366f6e7a37b7` |
+| `.github/workflows/native-windows.yml` | 2.087 bytes | `a68508cf4d96aed3d3e6009d1268febd3b0852b9` |
+| `.github/workflows/audit-ios-permissions.yml` | 1.373 bytes | `cb6ea1b7711e35fddd193014b674cea1f21b95f4` |
+| `.github/workflows/publish-jujutsu-003.yml` | 2.659 bytes | `dcfc0877a107cb79946f7ad2688a35552fba8a88` |
+| `.github/workflows/publish-jujutsu-ios.yml` | 5.855 bytes | `ba5bfc4a670cc888aea927d1d14a5e1fcb723382` |
+| `.github/workflows/fix-published-ios-privacy.yml` | 3.133 bytes | `eb01a7de8e70b983de48912892cefa369f245ad7` |
+
+O 7º arquivo (`fix-published-ios-privacy.yml`) não estava na lista da tarefa, mas existe no `main` e é do Jujutsu (corrige o IPA 0.0.1/0.0.2, bundle `br.sugyua.jujutsurpg`) — por isso também foi copiado. A pasta passou de 42 para **49 arquivos**.
+
+### Arquivos que não existiam mais no GitHub
+
+Nenhum. Os 6 arquivos da lista existiam no `main` com os nomes exatos (hífens, maiúsculas e minúsculas conferidos). Nada precisou ser inventado.
+
+### O que NÃO foi copiado (Card Collector, conforme AGENTS.md)
+
+- `card-collector/CardCollectorApp.swift` (7.212 bytes no repo) — fora.
+- `.github/workflows/card-collector-ios.yml` (7.258 bytes no repo) — fora.
+- A `source.json` local não foi alterada nesta etapa (outro agente cuidará da loja com dados reais do IPA).
+- Observação: `docs/STORE_MIGRATION.md`, copiado verbatim, menciona o Card Collector — é o documento do próprio repo que descreve a migração dele para o repositório próprio; não é código nem workflow do Card Collector.
+
+### Sincronia da versão 0.0.4 — nenhuma divergência para corrigir
+
+Conferido em 2026-12-07, tudo já em **0.0.4 (build 4)**:
+
+- `VERSION`: `0.0.4`
+- `project.godot`: `config/version="0.0.4"`
+- `export_presets.cfg`: `application/short_version="0.0.4"`, `application/version="4"`
+- `README.md`: título e texto em 0.0.4
+- `CONTINUAR.md`: "Versão atual: 0.0.4"
+- `CHANGELOG.md`: seção 0.0.4 no topo
+- `.github/workflows/native-ios.yml`: pre-flight exige `short_version="0.0.4"`, grava `CFBundleShortVersionString="0.0.4"` e `CFBundleVersion="4"` no Info.plist, artefato `JujutsuRPG-iOS-0.0.4-unsigned.ipa`
+
+As menções a 0.0.1/0.0.2/0.0.3 que restam são históricas (entradas antigas do CHANGELOG, workflows de publicação daquelas versões, `source.json` oferecendo a 0.0.1) — de propósito, não são divergência. Detalhe: o `GAME_DESIGN.md` copiado do repo traz na 1ª linha "Status: v0.0.1" — é o conteúdo original do GitHub, copiado verbatim, e não faz parte da lista de arquivos de sincronia; foi deixado como está.
+
+### Referências do workflow `native-ios.yml` conferidas
+
+Disparo: só `push` para `main` com alteração em `project.godot`, `scenes/**`, `scripts/**`, `tests/**`, `export_presets.cfg` ou no próprio `.github/workflows/native-ios.yml` — ou `workflow_dispatch` manual. Push de outros arquivos (docs, workflows novos) **não** dispara este build.
+
+| Referência no workflow | Situação |
+|---|---|
+| `project.godot` (pre-flight: `import_etc2_astc=true`) | OK — existe, opção presente |
+| `scenes/**` | OK — `arena.tscn`, `map_city.tscn`, `map_forest.tscn` |
+| `scripts/**` | OK — 11 arquivos `.gd` |
+| `tests/**` e `tests/test_rpg.gd` | OK — `test_rpg.gd`, `test_spells_audio.gd` |
+| `export_presets.cfg` (pre-flight: Team ID não vazio, bundle `br.sugyua.jujutsurpg`, `short_version="0.0.4"`, ícone) | OK — Team ID `0000000000`, bundle e versão certos, ícone já registrado |
+| `ios-test-icon.png` | OK — gerado pelo passo anterior do próprio workflow (ícone 1024x1024 desenhado em Python); o pre-flight só verifica depois |
+| `builds/ios/JujutsuRPG.xcodeproj` | OK — gerado pela exportação Godot no passo anterior (`export_project_only=true`); o passo verifica com `test -d` |
+| Templates Godot 4.4.1 (`ios.zip`) e binário Godot | OK — baixados pelo 1º passo do workflow (URLs externas `github.com/godotengine/godot-builds`); não conferível offline |
+| `res://cloud_save_config.json` | Não é referência do workflow. O código (`cloud_save.gd`) trata a falta como `NOT_CONFIGURED` e o jogo segue só com save local — ausência intencional, sem credencial criada |
+
+**Referências quebradas do workflow: nenhuma.** As duas únicas ausências aparentes (`ios-test-icon.png` e `builds/ios/JujutsuRPG.xcodeproj`) são geradas dentro do próprio run, antes de serem usadas.
