@@ -339,12 +339,21 @@ Marcio aprovou "Sim, gera a 0.0.5 com os gráficos novos" em 2026-12-07
   todos existem. `ios-test-icon.png` e `builds/ios/JujutsuRPG.xcodeproj`
   são gerados dentro do próprio run, como na 0.0.4.
 
-### Envio ao GitHub — ramo update/0.0.5, PR aberta, NÃO mergeada
-- Arquivos de TEXTO enviados pelo conector (lista no relatório do
-  coordenador / PR): VERSION, project.godot, export_presets.cfg,
-  README.md, CONTINUAR.md, CHANGELOG.md, AGENTS.md, docs/ARTE.md,
-  docs/IOS_TEST.md, scripts/arena.gd, scripts/pixel_art.gd,
-  tools/make_sprites.py (novo no repo), RELATORIO-0.0.4.md.
+### Envio ao GitHub — ramo update/0.0.5, PR #3 aberta, NÃO mergeada
+- Ramo `update/0.0.5` criado da main 3886472 em 2026-12-07.
+- Arquivos de TEXTO enviados pelo conector em UM commit
+  (c16fad46459897e297e93696dc0051e05ff8a2b3, +461 −46, conferido por
+  leitura de volta: VERSION 0.0.5 no ramo, pixel_art.gd com os 13
+  sprites, commit com os 13 arquivos): VERSION, project.godot,
+  export_presets.cfg, README.md, CONTINUAR.md, CHANGELOG.md,
+  AGENTS.md, docs/ARTE.md, docs/IOS_TEST.md, scripts/arena.gd,
+  scripts/pixel_art.gd, tools/make_sprites.py (novo no repo),
+  RELATORIO-0.0.4.md. Diferença da 0.0.4: o `push-files` funcionou
+  desta vez (na 0.0.4 deu 403 em git/trees e foram 33 commits um a
+  um); o 403 continua só para `.github/workflows/*`.
+- PR **#3** — https://github.com/sugyua/jujutsu-rpg/pull/3 (aberta
+  2026-12-07, estado open, merged:false, head c16fad46, base main),
+  com aviso de NÃO mergear ainda no corpo.
 - **NÃO enviados pelo conector (binário / workflow, lição da 0.0.4):**
   os 13 PNGs de `art/` e `.github/workflows/native-ios.yml` (o
   conector devolve 403 em `.github/workflows/*` e corrompe PNG).
