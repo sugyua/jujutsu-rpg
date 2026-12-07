@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'project.godot'
+      - 'art/**'
       - 'scenes/**'
       - 'scripts/**'
       - 'tests/**'
@@ -76,7 +77,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "== iOS export pre-flight (0.0.4) =="
+          echo "== iOS export pre-flight (0.0.5) =="
           # Godot 4.4.1 fails SILENTLY ("Cannot export project with preset iOS due to
           # configuration errors:" followed by a blank line) when ETC2/ASTC import is
           # off. Run 46883054864 (02/12/2026, commit 5ea414c) failed exactly like that:
@@ -88,8 +89,8 @@ jobs:
             || { echo "PRE-FLIGHT FAIL: App Store Team ID is empty in export_presets.cfg"; exit 1; }
           grep -F 'application/bundle_identifier="br.sugyua.jujutsurpg"' export_presets.cfg \
             || { echo "PRE-FLIGHT FAIL: bundle identifier is missing or wrong in export_presets.cfg"; exit 1; }
-          grep -F 'application/short_version="0.0.4"' export_presets.cfg \
-            || { echo "PRE-FLIGHT FAIL: preset short_version is not 0.0.4 in export_presets.cfg"; exit 1; }
+          grep -F 'application/short_version="0.0.5"' export_presets.cfg \
+            || { echo "PRE-FLIGHT FAIL: preset short_version is not 0.0.5 in export_presets.cfg"; exit 1; }
           test -s ios-test-icon.png \
             || { echo "PRE-FLIGHT FAIL: ios-test-icon.png is missing"; exit 1; }
           grep -F 'icons/icon_1024x1024="res://ios-test-icon.png"' export_presets.cfg \
@@ -130,8 +131,8 @@ jobs:
           for key in list(data):
               if key.endswith("UsageDescription") and not str(data[key]).strip():
                   del data[key]
-          data["CFBundleShortVersionString"]="0.0.4"
-          data["CFBundleVersion"]="4"
+          data["CFBundleShortVersionString"]="0.0.5"
+          data["CFBundleVersion"]="5"
           with open(path,"wb") as f: plistlib.dump(data,f)
           PY
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
@@ -139,8 +140,8 @@ jobs:
           lipo "$APP/$EXEC" -verify_arch arm64
           mkdir -p "$RUNNER_TEMP/ipa/Payload" builds/artifacts
           ditto "$APP" "$RUNNER_TEMP/ipa/Payload/JujutsuRPG.app"
-          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/builds/artifacts/JujutsuRPG-iOS-0.0.4-unsigned.ipa" Payload)
-          unzip -tq builds/artifacts/JujutsuRPG-iOS-0.0.4-unsigned.ipa
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/builds/artifacts/JujutsuRPG-iOS-0.0.5-unsigned.ipa" Payload)
+          unzip -tq builds/artifacts/JujutsuRPG-iOS-0.0.5-unsigned.ipa
           shasum -a 256 builds/artifacts/*.ipa > builds/artifacts/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -154,7 +155,7 @@ jobs:
           retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
-          name: JujutsuRPG-iOS-0.0.4-unsigned
+          name: JujutsuRPG-iOS-0.0.5-unsigned
           path: builds/artifacts/
           if-no-files-found: error
           retention-days: 14
