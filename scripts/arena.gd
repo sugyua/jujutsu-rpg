@@ -36,6 +36,8 @@ var spell_cooldowns: Dictionary = {}
 var spell_slots: Array = []
 var l2_time := -99.0
 var r2_time := -99.0
+var l2_down := false
+var r2_down := false
 var domain_time := -99.0
 var pending_slot := -1
 var pending_slot_time := -99.0
@@ -298,11 +300,21 @@ func _physics_process(dt:float) -> void:
 	# Dominio (3 feiticos de uma vez).
 	Spells.tick_cooldowns(spell_cooldowns,dt)
 	var now_sec:float=Time.get_ticks_msec()/1000.0
-	if action_pressed("spell_3"):
+	# L2/R2 sao eixos analogicos (0..1), nao botoes: enquanto o gatilho
+	# fica segurado, o motor pode entregar varios eventos de movimento
+	# e o eixo pode oscilar perto do deadzone. So vale o primeiro quadro
+	# do aperto (borda de subida, via l2_down/r2_down). Sem isso, segurar
+	# L2 rearmaria o pendente sem parar (o slot 2 nunca lancaria) e
+	# qualquer R2 depois, com l2_time sempre fresco, viraria Dominio.
+	var l2_fresh:bool=action_pressed("spell_3") and not l2_down
+	var r2_fresh:bool=action_pressed("spell_4") and not r2_down
+	l2_down=Input.is_action_pressed("spell_3")
+	r2_down=Input.is_action_pressed("spell_4")
+	if l2_fresh:
 		l2_time=now_sec
 		pending_slot=2
 		pending_slot_time=now_sec
-	if action_pressed("spell_4"):
+	if r2_fresh:
 		r2_time=now_sec
 		pending_slot=3
 		pending_slot_time=now_sec

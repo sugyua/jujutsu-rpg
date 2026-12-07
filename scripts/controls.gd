@@ -36,8 +36,12 @@ static func setup() -> void:
 	bind("ea",[],[JOY_BUTTON_DPAD_DOWN])
 	bind("spell_1",[KEY_1],[JOY_BUTTON_LEFT_SHOULDER])
 	bind("spell_2",[KEY_2],[JOY_BUTTON_RIGHT_SHOULDER])
-	bind("spell_3",[KEY_3],[JOY_BUTTON_LEFT_TRIGGER])
-	bind("spell_4",[KEY_4],[JOY_BUTTON_RIGHT_TRIGGER])
+	# L2/R2 NAO sao botoes no Godot 4 (nao existe JOY_BUTTON_*_TRIGGER):
+	# sao os eixos analogicos JOY_AXIS_TRIGGER_LEFT/RIGHT, de 0 a 1.
+	# O 1.0 aqui e a direcao do eixo; o limiar real e o deadzone 0.38
+	# do bind() (InputMap.add_action), igual ao analogico esquerdo.
+	bind("spell_3",[KEY_3],[],[[JOY_AXIS_TRIGGER_LEFT,1.0]])
+	bind("spell_4",[KEY_4],[],[[JOY_AXIS_TRIGGER_RIGHT,1.0]])
 	# Legado 0.0.3 (NAO remover): "divergent" (tecla 3 / analogico direito
 	# para a esquerda) e "reinforce" (tecla 4 / analogico direito para a
 	# direita) continuam valendo, e o combate antigo da 0.0.3 segue igual.
