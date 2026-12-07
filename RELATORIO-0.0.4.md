@@ -105,6 +105,27 @@ Marcio disse "ligue tudo" em 2026-12-07 13:42. Coordenação em dois trabalhador
 3. **Decidir no GitHub:** apagar/mover as releases card-collector-v0.0.1/v0.0.2 e o histórico com arquivos do Card Collector; promover 0.0.3 ou 0.0.4 na loja (a source.json local ainda oferece a 0.0.1).
 4. **Cross-save:** criar o projeto Google Cloud / OAuth (só com as instruções em docs/CROSS_SAVE_SETUP.md) — sem isso, o cross-save fica desligado.
 
+## Publicação — build 0.0.4 em 2026-12-07 (TRAVADA — falta completar o ramo antes do merge)
+
+**Status: PR aberta, NÃO mergeada. Build NÃO rodou. Não há IPA 0.0.4. Nada publicado na loja.**
+
+- Ramo: `update/0.0.4`, criado do `main` 7d651d6 em 2026-12-07. HEAD: `082a7c5ab6edc6634d23d7361c482942bb75426c`.
+- PR: **#1** — https://github.com/sugyua/jujutsu-rpg/pull/1 (aberta 2026-12-07 ~17:41). **Merge bloqueado de propósito**: o PR está incompleto (ver abaixo).
+- Enviado ao ramo e conferido por leitura de volta (SHA-1 de blob igual ao local): **42 dos 43 arquivos de texto** da pasta local, em 32 commits (ex.: docs/ARTE.md 0895810, .gitignore 01fe48a, scripts/arena.gd aeabcf6, source.json 963e0f6, tests/test_spells_audio.gd 6b1e285). **Nenhuma credencial enviada**; `cloud_save_config.json` não existe, como previsto.
+- Removidos do ramo (2 commits): `card-collector/CardCollectorApp.swift` (9bb7030) e `.github/workflows/card-collector-ios.yml` (082a7c5). `fix-published-ios-privacy.yml` mantido (é do Jujutsu). Releases antigas `card-collector-v0.0.1/v0.0.2` NÃO foram apagadas, só registradas aqui.
+
+### O que travou (2 itens, causa raiz única no conector GitHub)
+
+1. **`.github/workflows/native-ios.yml` NÃO atualizado** — continua a versão 0.0.3 no ramo (CFBundle 0.0.3, artefato `JujutsuRPG-iOS-0.0.3-unsigned`). A versão local 0.0.4 (CFBundle 0.0.4, artefato `JujutsuRPG-iOS-0.0.4-unsigned`, pre-flight) não entrou. Motivo: `create_or_update_file` devolve `403 Resource not accessible by integration` em PUT para `.github/workflows/*` (testado 2x, criar e atualizar; o teste `_test-004.yml` também deu 403). Apagar workflow FUNCIONA (foi assim que saiu o `card-collector-ios.yml`), mas apagar + recriar não resolve porque a criação também dá 403 — o ramo ficaria sem o workflow. `push-files` também dá 403 (`POST .../git/trees`), por isso os 43 arquivos foram enviados um a um.
+2. **Os 6 PNGs em `art/` NÃO enviados** — `yuji.png`, `enemy_1.png`, `enemy_2.png`, `enemy_3.png`, `boss_1.png`, `boss_2.png`. Motivo: o `push-files` rejeita binário ("snapshot file art/boss_1.png is not UTF-8") e o `create_or_update_file` corrompe (teste com `yuji.png`: local 396 bytes, no GitHub ficou 543 bytes, blob diferente — apagado em seguida, commit 4da607b). O jogo tem fallback para desenho geométrico sem os PNGs, então o build não quebraria por isso, mas a pixel art (item 4) ficaria fora.
+
+### O que falta fazer (próximo agente, pela interface web do GitHub)
+
+1. No ramo `update/0.0.4`, pela web: editar `.github/workflows/native-ios.yml` com o conteúdo local (ou subir o arquivo) e subir os 6 PNGs de `art/` (Add file > Upload files). `gh` não está logado neste VM e o guia do conector proíbe iniciar `gh auth login`.
+2. Conferir leitura de volta (blob SHAs iguais ao local, PNGs com os tamanhos: yuji 396, enemy_1 316, enemy_2 392, enemy_3 444, boss_1 484, boss_2 543 bytes).
+3. Só então mergear o PR #1. O workflow "Native iPhone prototype" deve disparar pelo push no `main` e gerar o artefato `JujutsuRPG-iOS-0.0.4-unsigned`.
+4. Alternativa (se o Marcio preferir): conceder a permissão "Workflows" à instalação do app Muse no GitHub e reenviar o workflow pelo conector.
+
 ## Publicação — pasta completada em 2026-12-07
 
 Trabalho só local: nada enviado ao GitHub nem à loja. Origem: ramo `main` do repo `sugyua/jujutsu-rpg`, commit de referência `7d651d63d8b198b3d853c8f0f83a8c84a0e15737` (lido via conector GitHub).
