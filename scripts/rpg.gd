@@ -8,7 +8,27 @@ const WEIGHTS = [5500, 2500, 1200, 600, 180, 20]
 const NAMES = ["Luvas simples", "Luvas reforçadas", "Luvas de feiticeiro", "Punhos selados", "Punhos lendários", "Punhos de grau especial"]
 
 static func fresh() -> Dictionary:
-	return {"version":1, "level":1, "xp":0, "gold":0, "points":0, "skill_points":0, "attrs":{"forca":3,"agilidade":3,"vitalidade":3,"energia":3,"controle":3}, "hp":115, "ea":65, "potions_hp":3, "potions_ea":3, "bag":[], "equipped":{}, "kills":0, "spell_level":1, "x":120.0, "y":220.0}
+	return {"version":1, "level":1, "xp":0, "gold":0, "points":0, "skill_points":0, "attrs":{"forca":3,"agilidade":3,"vitalidade":3,"energia":3,"controle":3}, "hp":115, "ea":65, "potions_hp":3, "potions_ea":3, "bag":[], "equipped":{}, "kills":0, "spell_level":1, "x":120.0, "y":220.0, "map_id":"training", "quests":{}, "quest_progress":{}, "bosses_defeated":[], "boss_kills":0, "audio_on":false, "music_on":false}
+
+## Saves antigos (v1, sem mapas/missoes/chefoes) ganham os campos novos
+## com valor inicial, sem apagar nada. XP cap 20, atributos e
+## raridades nao mudam.
+static func ensure_progress(s:Dictionary) -> Dictionary:
+	if not s.has("map_id") or not s["map_id"] is String:
+		s["map_id"] = "training"
+	if not s.has("quests") or not s["quests"] is Dictionary:
+		s["quests"] = {}
+	if not s.has("quest_progress") or not s["quest_progress"] is Dictionary:
+		s["quest_progress"] = {}
+	if not s.has("bosses_defeated") or not s["bosses_defeated"] is Array:
+		s["bosses_defeated"] = []
+	if not s.has("boss_kills"):
+		s["boss_kills"] = 0
+	if not s.has("audio_on") or not s["audio_on"] is bool:
+		s["audio_on"] = false
+	if not s.has("music_on") or not s["music_on"] is bool:
+		s["music_on"] = false
+	return s
 
 static func max_hp(s:Dictionary) -> int:
 	return 70 + int(s.attrs.vitalidade)*15 + (int(s.level)-1)*8
