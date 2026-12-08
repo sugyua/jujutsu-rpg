@@ -378,3 +378,31 @@ Marcio aprovou "Sim, gera a 0.0.5 com os gráficos novos" em 2026-12-07
    (0.0.5 no topo, 0.0.4 abaixo, 0.0.3 sai — a loja só guarda 2
    versões). Não existe `publish-jujutsu-005.yml` no repo — criar
    copiando o da 0.0.3 ou criar a release manualmente, como na 0.0.4.
+
+## Publicação final — build passou, IPA pendente de download (2026-12-07 18:49)
+
+### Build PASSOU — conferido de forma independente
+
+- Run **#8 (47908540297)**, workflow `native-ios.yml`, merge **4c36d97** (PR #3), na main.
+- Página do run conferida em 2026-12-07 18:49 -03: **Status Success**, total **12m34s**, job `test-and-build` **2m30s**.
+- Artefatos: `JujutsuRPG-iOS-0.0.5-unsigned` (21,9 MB, digest do ZIP `sha256:e937c79d6cfa2acac0d3a7c05909e15a9d89aa80e459cbd85a42d05379e71aac`) e `JujutsuRPG-iOS-build-logs` (3,77 KB).
+- ⚠️ O digest `e937c79d…` é do **ZIP do artefato, não do IPA** — na 0.0.4 o ZIP tinha 22.920.475 bytes e o IPA 23.001.092 bytes, com SHA256 diferente. Não preencher a loja com esse digest.
+- Tag `jujutsu-rpg-v0.0.5` **não existe** ainda (404 conferido); nenhuma release 0.0.5 criada.
+- Loja conferida agora: Jujutsu RPG ainda na **0.0.4** (build 4, 23.001.092 bytes) com a 0.0.3 abaixo; outros apps intactos (Card Collector 0.1.5, Destinia 0.5.7.42, CompanionStudio 0.2.1).
+- Não há IPA 0.0.5 local. O download do artefato exige login (`gh` não está logado aqui, API pública não lista artefatos sem autenticação) — por isso o download é pelo navegador.
+
+### O que foi preparado (só local, nada publicado)
+
+- [PUBLICACAO-0.0.5-PRONTA.md](sandbox://workspace/jujutsu-rpg-0.0.4/PUBLICACAO-0.0.5-PRONTA.md) — padrão da 0.0.4 replicado, entrada nova da 0.0.5 para a source.json com `size` e `sha256` marcados como **A PREENCHER**, e o passo a passo da release + loja. **Não existe `publish-jujutsu-005.yml` no repo** — a release é manual, como na 0.0.4.
+
+### O que FALTA — e precisa do navegador (bloqueio para o agente principal)
+
+Eu, como subagente genérico, não posso operar o navegador nem lançar tarefa de navegador. Para o agente principal arranjar a delegação ao navegador, com login sugyua:
+
+1. **Baixar o IPA UMA vez**, do run #8 (47908540297, https://github.com/sugyua/jujutsu-rpg/actions/runs/47908540297), artefato `JujutsuRPG-iOS-0.0.5-unsigned`, logado como sugyua. Extrair o ZIP local em `~/workspace/jujutsu-rpg-0.0.4/` e **não baixar de novo à toa**. Conferir tamanho real do IPA e SHA256 contra o `SHA256SUMS.txt` de dentro do ZIP (não usar o digest do ZIP).
+2. **Criar a release `jujutsu-rpg-v0.0.5`** (prerelease, `--latest=false`, alvo 4c36d97, título "Jujutsu RPG 0.0.5 — gráficos melhorados") com `JujutsuRPG-iOS-0.0.5-unsigned.ipa` + `SHA256SUMS.txt`, **concedendo os arquivos exatos do workspace** à tarefa do navegador (o navegador não sobe arquivo que ele mesmo baixou — lição da 0.0.4).
+3. **Editar `sugyua/sugyua-store/source.json`:** 0.0.5 no topo (build 5, size e SHA256 reais), 0.0.4 mantida abaixo, 0.0.3 sai (a loja só guarda 2 versões), outros apps intactos.
+4. **Verificar de forma independente:** link cru do IPA retorna 200 com o tamanho certo; source.json mostra 0.0.5 no topo.
+5. **Marcio no iPhone:** atualizar a fonte na SideStore, instalar por cima da 0.0.4 sem apagar, testar os gráficos novos (13 sprites, barra de vida fora do sprite).
+
+Nada foi criado, editado ou publicado no GitHub ou na loja nesta fase — só leitura e arquivos locais preparados.
