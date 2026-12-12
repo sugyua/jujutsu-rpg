@@ -1,8 +1,16 @@
 # Jujutsu RPG — 0.0.5
 
+> **Aviso — projeto de fã (fan game), não oficial.** Este é um projeto de
+> fã, sem fins comerciais, feito por hobby. **Não é afiliado, endossado
+> nem patrocinado** pelos detentores dos direitos de *Jujutsu Kaisen*
+> (obra, personagens como Yuji Itadori, nomes e marcas pertencem aos
+> respectivos detentores). O código, a arte em pixel art e o áudio aqui
+> são originais deste projeto — não contém APK, biblioteca ARM, sprites
+> ou áudio extraídos dos jogos/anime. Se você é detentor de direitos e
+> quer a remoção de algo, abra uma issue neste repositório.
+
 Action RPG 2D nativo para Windows e iPhone, inspirado em Destinia e
-Jujutsu Kaisen, com Yuji Itadori. Projeto de fã, não oficial. Não contém
-APK, biblioteca ARM, sprites ou áudio extraídos dos jogos/anime.
+Jujutsu Kaisen, com Yuji Itadori.
 
 ## O que é
 
@@ -44,3 +52,27 @@ Veja [instalação e checklist](docs/IOS_TEST.md) e
 - Leia [CONTINUAR.md](CONTINUAR.md) para o estado do projeto, decisões,
   links dos builds e próximas tarefas. [AGENTS.md](AGENTS.md) orienta
   novas sessões de desenvolvimento.
+
+## Licença — proposta (decisão pendente do Marcio)
+
+> **Isto é uma proposta, não uma licença vigente.** Hoje o repositório
+> **não tem arquivo `LICENSE`**; sem licença, vale o padrão de direitos
+> autorais (todos os direitos reservados sobre o material original) e
+> ninguém tem permissão expressa para copiar/redistribuir. A decisão
+> final é do Marcio — nada foi licenciado por este aviso.
+
+Opções avaliadas para o **material original** (código GDScript, arte e
+áudio gerados pelo projeto; nenhuma opção licencia a IP de
+*Jujutsu Kaisen*, que não é do projeto):
+
+| Opção | Efeito | Observação |
+|---|---|---|
+| **Manter sem licença** (estado atual) | Todos os direitos reservados; uso só com permissão | Mais conservador para um fan game público |
+| **MIT só para o código original** | Qualquer um pode reusar o código, com atribuição | Exige deixar claro que arte/personagens/IP de terceiros ficam fora |
+| **CC BY-NC-SA para arte/docs originais** | Compartilhamento não comercial com atribuição | Não cobre código; pode ser combinada com a opção acima |
+
+**Recomendação registrada como proposta:** manter sem licença por
+enquanto (fan game público com IP de terceiros) e, se o Marcio quiser
+abrir o código, adotar MIT restrita ao código original com a ressalva
+acima num `LICENSE` próprio. Até lá, considere o projeto "todos os
+direitos reservados" quanto ao material original.

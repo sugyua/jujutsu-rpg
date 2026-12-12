@@ -1,11 +1,67 @@
+# .gitignore — Jujutsu RPG (Godot 4.4.1)
+# Objetivo (JUJ-7): `git status` limpo após abrir/importar o projeto no
+# editor e após exportar localmente, sem esconder arquivos-fonte.
+# NÃO ignorados de propósito: `project.godot`, `export_presets.cfg`
+# (versionado; o CI depende dele), cenas, scripts e arte-fonte.
+
+# --- Godot 4: gerados ao abrir/importar ---
 /.godot/
+.nomedia
+# Sidecars de importação: nenhum é versionado hoje e o Godot os regenera
+# com os padrões do projeto no import (o CI importa headless antes de
+# testar/exportar — ver docs/inventario-juj-1-2026-12-11.md). Se um dia
+# um asset precisar de configuração de importação própria, force a
+# inclusão desse arquivo específico: git add -f caminho/do/asset.import
+*.import
+# UIDs gerados pelo editor (4.4): os scripts/cenas são referenciados por
+# caminho neste projeto; regenerados ao abrir. Se o projeto passar a
+# depender de UIDs estáveis, versionar os .uid e remover esta linha.
+*.uid
+# Traduções importadas (geradas a partir de CSV)
+*.translation
+# Configuração local de exportação (o preset versionado é o .cfg acima)
+export.cfg
+# Ícone iOS gerado pelo workflow antes da exportação (não versionado)
+/ios-test-icon.png
+
+# --- Godot: Mono/.NET (editor padrão sem .NET, mas inofensivo) ---
+/.mono/
+data_*/
+mono_crash.*.json
+
+# --- Builds e exportações locais ---
 /builds/
 /export/
+/android/
 *.ipa
+*.apk
+*.aab
 *.pck
 *.exe
+*.x86_64
+*.arm64
+*.dmg
+
+# --- Assinatura e segredos (nunca versionar) ---
 *.keystore
+*.jks
 *.p12
+*.pem
 *.mobileprovision
+*.provisionprofile
 .env
+.env.*
+!.env.example
 credentials*.json
+
+# --- Ferramentas locais (tools/make_sprites.py) ---
+__pycache__/
+*.py[cod]
+
+# --- Sistema operacional / editor ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+*~
+*.tmp
+*.swp
