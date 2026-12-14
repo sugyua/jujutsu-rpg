@@ -21,7 +21,7 @@ func fresh_state(level: int = 1, ea: int = 65) -> Dictionary:
 
 func _initialize() -> void:
 	# --- 8 feitiços, sem repetição ---
-	check(Spells.count() == 9, "8 feiticos no total") # ERRO PROPOSITAL JUJ-3, reverter
+	check(Spells.count() == 8, "8 feiticos no total")
 	var ids: Array = Spells.ids()
 	check(ids.size() == 8, "8 ids")
 	var seen := {}
