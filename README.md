@@ -121,13 +121,14 @@ godot --headless --path . --quit-after 120           # smoke: abre o jogo 120 qu
   links dos builds e próximas tarefas. [AGENTS.md](AGENTS.md) orienta
   novas sessões de desenvolvimento.
 
-## Licença — proposta (decisão pendente do Marcio)
+## Licença e terceiros
 
-> **Isto é uma proposta, não uma licença vigente.** Hoje o repositório
-> **não tem arquivo `LICENSE`**; sem licença, vale o padrão de direitos
-> autorais (todos os direitos reservados sobre o material original) e
-> ninguém tem permissão expressa para copiar/redistribuir. A decisão
-> final é do Marcio — nada foi licenciado por este aviso.
+> **Decisão do Marcio (2026-12-12, opção A): manter o repositório sem
+> arquivo de licença por enquanto.** Sem licença, vale o padrão de
+> direitos autorais (todos os direitos reservados sobre o material
+> original) e ninguém tem permissão expressa para copiar/redistribuir.
+> A decisão é reversível. A origem de cada asset e o que é IP de
+> terceiros estão classificados em [THIRD_PARTY.md](THIRD_PARTY.md).
 
 Opções avaliadas para o **material original** (código GDScript, arte e
 áudio gerados pelo projeto; nenhuma opção licencia a IP de
@@ -139,8 +140,6 @@ Opções avaliadas para o **material original** (código GDScript, arte e
 | **MIT só para o código original** | Qualquer um pode reusar o código, com atribuição | Exige deixar claro que arte/personagens/IP de terceiros ficam fora |
 | **CC BY-NC-SA para arte/docs originais** | Compartilhamento não comercial com atribuição | Não cobre código; pode ser combinada com a opção acima |
 
-**Recomendação registrada como proposta:** manter sem licença por
-enquanto (fan game público com IP de terceiros) e, se o Marcio quiser
-abrir o código, adotar MIT restrita ao código original com a ressalva
-acima num `LICENSE` próprio. Até lá, considere o projeto "todos os
-direitos reservados" quanto ao material original.
+As opções acima ficam registradas para uma eventual revisão da
+decisão. Até lá, considere o projeto "todos os direitos reservados"
+quanto ao material original.
