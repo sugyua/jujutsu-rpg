@@ -1,0 +1,58 @@
+name: Validar (headless)
+
+# JUJ-3: validacao automatica em PR e push na main.
+# Importa o projeto, roda os testes de logica e sobe a cena principal
+# sem display, com o Godot fixado na versao do projeto (4.4.1).
+# Nao exporta nem publica nada; exportacao continua nos workflows
+# native-windows/native-ios/publish-*.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GODOT: /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Godot 4.4.1 (fixado)
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable
+          curl -fsSL --retry 3 "$BASE/Godot_v4.4.1-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x "$GODOT"
+          "$GODOT" --version | grep -F "4.4.1.stable"
+
+      - name: Importar projeto e conferir scripts
+        shell: bash
+        run: |
+          set -eo pipefail
+          "$GODOT" --headless --path . --editor --import --quit 2>&1 | tee /tmp/import.log
+          ! grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/import.log
+
+      - name: Testes de logica (RPG/saves)
+        run: '"$GODOT" --headless --path . --script res://tests/test_rpg.gd'
+
+      - name: Testes de logica (feiticos/som)
+        run: '"$GODOT" --headless --path . --script res://tests/test_spells_audio.gd'
+
+      - name: Subir cena principal headless (smoke)
+        shell: bash
+        run: |
+          set -eo pipefail
+          "$GODOT" --headless --path . --quit-after 120 2>&1 | tee /tmp/smoke.log
+          ! grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/smoke.log
