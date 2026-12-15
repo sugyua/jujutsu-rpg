@@ -8,7 +8,8 @@ extends RefCounted
 const RPG = preload("res://scripts/rpg.gd")
 
 const BOSSES = {
-	"mahito": {
+	"mahito":
+	{
 		"name": "Mahito",
 		"title": "Chefe da Floresta Amaldicoada",
 		"map": "forest",
@@ -22,7 +23,8 @@ const BOSSES = {
 		"attacks": ["Golpe distorcido", "Transfiguracao", "Onda de maldicao"],
 		"color": Color("7d5ba6"),
 	},
-	"jogo": {
+	"jogo":
+	{
 		"name": "Jogo",
 		"title": "Chefe da Cidade em Ruinas",
 		"map": "city",
@@ -38,17 +40,22 @@ const BOSSES = {
 	},
 }
 
+
 static func ids() -> Array:
 	return BOSSES.keys()
+
 
 static func get_boss(boss_id: String) -> Dictionary:
 	return BOSSES.get(boss_id, {})
 
+
 static func boss_name(boss_id: String) -> String:
 	return String(get_boss(boss_id).get("name", "Chefe"))
 
+
 static func is_defeated(s: Dictionary, boss_id: String) -> bool:
 	return Array(s.get("bosses_defeated", [])).has(boss_id)
+
 
 ## Loot do chefe: item com raridade minima garantida (Epico p/ Mahito,
 ## Lendario p/ Jogo), usando a mesma tabela de raridades de rpg.gd.
@@ -59,6 +66,7 @@ static func loot_item(rng: RandomNumberGenerator, level: int, boss_id: String) -
 		item["tier"] = min_tier
 		item["power"] = maxi(1, level) + min_tier * 3 + rng.randi_range(1, 3)
 	return item
+
 
 ## Recompensa da vitoria. first_time=true so na 1a vitoria do save.
 ## Devolve {"xp":n, "gold":n, "item":Dictionary} e ja aplica no save.
