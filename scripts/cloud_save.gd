@@ -38,9 +38,6 @@ extends Node
 ##   mudaram). O jogo deve mostrar a tela de escolha ao jogador.
 ## - login_required: emitido quando falta login para sincronizar.
 
-const SaveStore = preload("res://scripts/save_store.gd")
-const RPG = preload("res://scripts/rpg.gd")
-
 signal sync_finished(status: int)
 signal conflict_detected
 signal login_required
@@ -48,13 +45,16 @@ signal login_required
 ## Estados possíveis do cross-save (ver status_text()).
 enum Status {
 	NOT_CONFIGURED,  ## Falta o arquivo cloud_save_config.json (fora do repo).
-	NOT_SIGNED_IN,   ## Configurado, mas ninguém fez login no Google.
-	OFFLINE,         ## Sem internet ou Drive fora do ar (fila guardada).
-	SYNCED,          ## Local e nuvem iguais.
-	PENDING,         ## Há envio na fila esperando internet/login.
-	CONFLICT,        ## Os dois lados mudaram: jogador precisa escolher.
-	ERROR,           ## Algum erro (save remoto inválido, Drive recusou etc.).
+	NOT_SIGNED_IN,  ## Configurado, mas ninguém fez login no Google.
+	OFFLINE,  ## Sem internet ou Drive fora do ar (fila guardada).
+	SYNCED,  ## Local e nuvem iguais.
+	PENDING,  ## Há envio na fila esperando internet/login.
+	CONFLICT,  ## Os dois lados mudaram: jogador precisa escolher.
+	ERROR,  ## Algum erro (save remoto inválido, Drive recusou etc.).
 }
+
+const SaveStore = preload("res://scripts/save_store.gd")
+const RPG = preload("res://scripts/rpg.gd")
 
 ## Nome do arquivo do save dentro da appDataFolder do Drive.
 const REMOTE_FILE_NAME = "jujutsu-save-v1.json"
@@ -96,6 +96,7 @@ var _status_detail: String = ""
 var _last_upload_attempt_unix: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
+
 func _ready() -> void:
 	_rng.randomize()
 	_config = _load_json_file(CONFIG_PATHS[0])
@@ -121,28 +122,36 @@ func _ready() -> void:
 # Configuração (fora do repositório)
 # ---------------------------------------------------------------------------
 
+
 ## Verdadeiro quando existe cloud_save_config.json com um client_id real
 ## (qualquer coisa diferente do placeholder).
 func is_configured() -> bool:
 	var client_id: String = String(_config.get("client_id", ""))
 	return client_id != "" and client_id != PLACEHOLDER_CLIENT_ID
 
+
 ## Configuração carregada (só para leitura). O client_secret é opcional
 ## no fluxo PKCE de aplicativo desktop; no iOS o login usa o SDK nativo.
 func get_config() -> Dictionary:
 	return _config.duplicate(true)
 
+
 ## Verdadeiro quando há um token de acesso válido (ou renovável).
 func is_signed_in() -> bool:
-	return String(_tokens.get("access_token", "")) != "" and String(_tokens.get("refresh_token", "")) != ""
+	return (
+		String(_tokens.get("access_token", "")) != ""
+		and String(_tokens.get("refresh_token", "")) != ""
+	)
 
 
 # ---------------------------------------------------------------------------
 # Estado / status (para mostrar na tela)
 # ---------------------------------------------------------------------------
 
+
 func get_status() -> int:
 	return _status
+
 
 ## Texto simples do estado atual, pronto para mostrar ao jogador.
 func status_text() -> String:
@@ -163,6 +172,7 @@ func status_text() -> String:
 			return "Erro na sincronização: " + _status_detail
 	return "Cross-save: estado desconhecido."
 
+
 func _set_status(status: int, detail: String = "") -> void:
 	_status = status
 	_status_detail = detail
@@ -172,20 +182,24 @@ func _set_status(status: int, detail: String = "") -> void:
 # Revisão do save (o coração da detecção de conflito)
 # ---------------------------------------------------------------------------
 
+
 ## Impressão digital do save local: muda sempre que qualquer campo muda.
 ## Serve para saber se o save local mudou desde a última sincronização.
 func local_fingerprint(state: Dictionary) -> String:
 	return JSON.stringify(state).sha256_text()
 
+
 ## Revisão local atual: número que sobe 1 a cada envio bem-sucedido.
 func _local_revision() -> int:
 	return int(_meta.get("revision", 0))
+
 
 ## Metadados do último estado sincronizado (a "revisão-base"):
 ## revision = nossa contagem de envios; remote_md5 = o que o Drive tinha;
 ## base_hash = impressão digital do save que foi sincronizado.
 func _save_meta() -> void:
 	_write_json_file(META_PATH, _meta)
+
 
 func _load_meta_defaults() -> void:
 	if not _meta.has("revision"):
@@ -204,6 +218,7 @@ func _load_meta_defaults() -> void:
 # Login — PC (OAuth com PKCE no navegador) e iOS (SDK nativo)
 # ---------------------------------------------------------------------------
 
+
 ## Login no PC: abre o navegador do sistema, o jogador autoriza com a
 ## conta Google e o Google devolve o código para 127.0.0.1:8765.
 ## Retorna true quando o login deu certo. Em caso de erro, emite
@@ -216,12 +231,20 @@ func sign_in_desktop() -> bool:
 	var verifier: String = _random_verifier()
 	var challenge: String = _code_challenge(verifier)
 	var redirect_uri: String = "http://127.0.0.1:%d/" % LOOPBACK_PORT
-	var auth_url: String = GOOGLE_AUTH_URL + "?response_type=code&client_id=%s&redirect_uri=%s&scope=%s&code_challenge=%s&code_challenge_method=S256&access_type=offline&prompt=consent" % [
-		String(_config.get("client_id", "")).uri_encode(),
-		redirect_uri.uri_encode(),
-		DRIVE_SCOPE.uri_encode(),
-		challenge,
-	]
+	var auth_query: String = (
+		(
+			"?response_type=code&client_id=%s&redirect_uri=%s&scope=%s"
+			+ "&code_challenge=%s&code_challenge_method=S256"
+			+ "&access_type=offline&prompt=consent"
+		)
+		% [
+			String(_config.get("client_id", "")).uri_encode(),
+			redirect_uri.uri_encode(),
+			DRIVE_SCOPE.uri_encode(),
+			challenge,
+		]
+	)
+	var auth_url: String = GOOGLE_AUTH_URL + auth_query
 	var server: TCPServer = TCPServer.new()
 	if server.listen(LOOPBACK_PORT, "127.0.0.1") != OK:
 		_set_status(Status.ERROR, "Não consegui abrir a porta local de login.")
@@ -241,6 +264,7 @@ func sign_in_desktop() -> bool:
 		return false
 	return await _exchange_code_for_tokens(code, verifier, redirect_uri)
 
+
 ## Caminho do iOS: o SDK nativo do Google faz o login e entrega os
 ## tokens aqui. O resto (Drive, fila, conflito) é igual ao do PC.
 ## Chame também no PC se outro código já tiver os tokens.
@@ -256,6 +280,7 @@ func set_tokens(access_token: String, refresh_token: String, expires_in_sec: int
 	_set_status(Status.SYNCED, "")
 	return true
 
+
 ## Sai da conta Google. O save local NÃO é apagado: ele continua no
 ## aparelho e volta a sincronizar no próximo login. Os tokens são
 ## apagados deste aparelho.
@@ -263,6 +288,7 @@ func sign_out() -> void:
 	_tokens = {}
 	_write_json_file(TOKENS_PATH, _tokens)
 	_set_status(Status.NOT_SIGNED_IN, "Faça login no Google para ligar o cross-save.")
+
 
 func _read_loopback_code(peer: StreamPeerTCP) -> String:
 	var code: String = ""
@@ -278,9 +304,13 @@ func _read_loopback_code(peer: StreamPeerTCP) -> String:
 			var after: String = request_text.substr(code_pos + 5)
 			code = after.split("&")[0].split(" ")[0].uri_decode()
 		var page: String = "<html><body><h1>Pode fechar esta aba e voltar ao jogo.</h1></body></html>"
-		var response: String = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s" % [page.length(), page]
+		var response: String = (
+			"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s"
+			% [page.length(), page]
+		)
 		peer.put_data(response.to_utf8_buffer())
 	return code
+
 
 func _exchange_code_for_tokens(code: String, verifier: String, redirect_uri: String) -> bool:
 	var body: Dictionary = {
@@ -294,11 +324,22 @@ func _exchange_code_for_tokens(code: String, verifier: String, redirect_uri: Str
 	var secret: String = String(_config.get("client_secret", ""))
 	if secret != "" and secret != PLACEHOLDER_CLIENT_SECRET:
 		body["client_secret"] = secret
-	var reply: Dictionary = await _http_json(HTTPClient.METHOD_POST, GOOGLE_TOKEN_URL, [], _form_encode(body), "application/x-www-form-urlencoded")
+	var reply: Dictionary = await _http_json(
+		HTTPClient.METHOD_POST,
+		GOOGLE_TOKEN_URL,
+		[],
+		_form_encode(body),
+		"application/x-www-form-urlencoded"
+	)
 	if reply.is_empty() or not reply.has("access_token"):
 		_set_status(Status.ERROR, "O Google não devolveu o token de acesso.")
 		return false
-	return set_tokens(String(reply.get("access_token", "")), String(reply.get("refresh_token", "")), int(reply.get("expires_in", 3600)))
+	return set_tokens(
+		String(reply.get("access_token", "")),
+		String(reply.get("refresh_token", "")),
+		int(reply.get("expires_in", 3600))
+	)
+
 
 ## Renova o token de acesso quando venceu. Retorna false se não der
 ## (aí o jogador precisa fazer login de novo).
@@ -314,13 +355,22 @@ func _refresh_access_token() -> bool:
 	var secret: String = String(_config.get("client_secret", ""))
 	if secret != "" and secret != PLACEHOLDER_CLIENT_SECRET:
 		body["client_secret"] = secret
-	var reply: Dictionary = await _http_json(HTTPClient.METHOD_POST, GOOGLE_TOKEN_URL, [], _form_encode(body), "application/x-www-form-urlencoded")
+	var reply: Dictionary = await _http_json(
+		HTTPClient.METHOD_POST,
+		GOOGLE_TOKEN_URL,
+		[],
+		_form_encode(body),
+		"application/x-www-form-urlencoded"
+	)
 	if reply.is_empty() or not reply.has("access_token"):
 		return false
 	_tokens["access_token"] = String(reply.get("access_token", ""))
-	_tokens["expires_at_unix"] = int(Time.get_unix_time_from_system()) + int(reply.get("expires_in", 3600))
+	_tokens["expires_at_unix"] = (
+		int(Time.get_unix_time_from_system()) + int(reply.get("expires_in", 3600))
+	)
 	_write_json_file(TOKENS_PATH, _tokens)
 	return true
+
 
 ## Garante um token de acesso válido antes de falar com o Drive.
 func _ensure_access_token() -> bool:
@@ -331,6 +381,7 @@ func _ensure_access_token() -> bool:
 		return true
 	return await _refresh_access_token()
 
+
 func _auth_headers() -> PackedStringArray:
 	return PackedStringArray(["Authorization: Bearer " + String(_tokens.get("access_token", ""))])
 
@@ -338,6 +389,7 @@ func _auth_headers() -> PackedStringArray:
 # ---------------------------------------------------------------------------
 # Sincronização — decidir a direção, sem nunca sobrescrever em silêncio
 # ---------------------------------------------------------------------------
+
 
 ## Sincroniza agora. Regras:
 ## - Nada mudou dos dois lados -> SYNCED, sem tocar em nada.
@@ -378,7 +430,9 @@ func sync_now() -> int:
 		sync_finished.emit(_status)
 		return _status
 	var remote_exists: bool = bool(remote.get("exists", false))
-	var remote_changed: bool = remote_exists and String(remote.get("md5", "")) != String(_meta.get("remote_md5", ""))
+	var remote_changed: bool = (
+		remote_exists and String(remote.get("md5", "")) != String(_meta.get("remote_md5", ""))
+	)
 	if not remote_exists and not local_changed:
 		# Primeira vez dos dois lados vazios: nada a fazer.
 		_set_status(Status.SYNCED, "")
@@ -407,6 +461,7 @@ func sync_now() -> int:
 	sync_finished.emit(_status)
 	return _status
 
+
 ## Chamado pelo jogo sempre que o save local muda (inclusive no autosave
 ## de 15 s). Se houver internet e login, tenta enviar; senão, enfileira.
 ## Respeita o intervalo mínimo entre envios para não sobrecarregar.
@@ -423,6 +478,7 @@ func notify_local_save_changed(state: Dictionary) -> void:
 	if await sync_now() == Status.OFFLINE:
 		enqueue_upload(state)
 
+
 ## Envia o save local agora (sem checar o remoto antes). Use sync_now()
 ## no fluxo normal; upload_now() é só para o botão "Enviar agora".
 func upload_now() -> bool:
@@ -434,6 +490,7 @@ func upload_now() -> bool:
 	var result: int = await _finish_upload(state, local_fingerprint(state))
 	return result == Status.SYNCED
 
+
 ## Baixa o save remoto agora e aplica no local (sem checar conflito).
 ## Use sync_now() no fluxo normal; download_now() é só para o botão
 ## "Baixar agora" — e só aparece quando não há conflito pendente.
@@ -443,6 +500,7 @@ func download_now() -> bool:
 		return false
 	var result: int = await _finish_download()
 	return result == Status.SYNCED
+
 
 func _finish_upload(state: Dictionary, state_hash: String) -> int:
 	_last_upload_attempt_unix = int(Time.get_unix_time_from_system())
@@ -465,6 +523,7 @@ func _finish_upload(state: Dictionary, state_hash: String) -> int:
 	_set_status(Status.SYNCED, "")
 	sync_finished.emit(_status)
 	return _status
+
 
 func _finish_download() -> int:
 	var remote_meta: Dictionary = await check_remote()
@@ -494,23 +553,28 @@ func _finish_download() -> int:
 # Conflito — preservar os dois, jogador escolhe
 # ---------------------------------------------------------------------------
 
+
 ## Salva as duas versões do conflito em arquivos separados, para o
 ## jogador comparar (ou para recuperar depois, mesmo se ele errar).
 func _save_conflict_copies(local_state: Dictionary, remote_state: Dictionary) -> void:
 	_write_json_file(CONFLICT_LOCAL_PATH, local_state)
 	_write_json_file(CONFLICT_REMOTE_PATH, remote_state)
 
+
 ## A versão local que estava em conflito (a do aparelho atual).
 func load_conflict_local() -> Dictionary:
 	return _load_json_file(CONFLICT_LOCAL_PATH)
+
 
 ## A versão remota que estava em conflito (a que veio do outro aparelho).
 func load_conflict_remote() -> Dictionary:
 	return _load_json_file(CONFLICT_REMOTE_PATH)
 
+
 ## Verdadeiro quando há um conflito esperando a escolha do jogador.
 func has_conflict() -> bool:
 	return _status == Status.CONFLICT
+
 
 ## Resolve o conflito com a escolha do jogador:
 ## - "local": mantém o save deste aparelho e envia ele para a nuvem.
@@ -561,6 +625,7 @@ func resolve_conflict(choice: String) -> bool:
 		return true
 	return false
 
+
 func _clear_conflict_copies() -> void:
 	# Só apaga as cópias depois que a escolha já foi sincronizada.
 	# Enquanto houver conflito pendente, os dois arquivos ficam.
@@ -573,6 +638,7 @@ func _clear_conflict_copies() -> void:
 # ---------------------------------------------------------------------------
 # Fila offline — persistente, nunca perde um envio em silêncio
 # ---------------------------------------------------------------------------
+
 
 ## Coloca um envio na fila (arquivo user://cloud-save-queue.json).
 ## A fila sobrevive a fechar o jogo: nada se perde se faltar internet.
@@ -600,9 +666,11 @@ func enqueue_upload(state: Dictionary) -> bool:
 		_set_status(Status.PENDING, "Envio na fila.")
 	return true
 
+
 ## Quantos envios estão esperando na fila.
 func pending_upload_count() -> int:
 	return _queue.size()
+
 
 ## Tenta enviar tudo que está na fila, em ordem. Para no primeiro
 ## erro ou conflito e mantém o resto na fila (nunca apaga sem enviar).
@@ -630,12 +698,17 @@ func process_queue() -> void:
 		_queue[0] = entry
 		_save_queue()
 		if int(entry.get("attempts", 0)) >= MAX_QUEUE_ATTEMPTS:
-			_set_status(Status.ERROR, "Não consegui enviar após várias tentativas. O envio continua na fila.")
+			_set_status(
+				Status.ERROR,
+				"Não consegui enviar após várias tentativas. O envio continua na fila."
+			)
 		return
+
 
 func _remove_queue_uploads() -> void:
 	_queue.clear()
 	_save_queue()
+
 
 func _save_queue() -> void:
 	_write_json_file(QUEUE_PATH, {"items": _queue})
@@ -644,6 +717,7 @@ func _save_queue() -> void:
 # ---------------------------------------------------------------------------
 # Google Drive API v3 (pasta appDataFolder)
 # ---------------------------------------------------------------------------
+
 
 ## Procura o save na nuvem e devolve os metadados:
 ## {"exists": bool, "file_id": String, "md5": String,
@@ -654,7 +728,13 @@ func check_remote() -> Dictionary:
 	if not await _ensure_access_token():
 		return {"offline": true}
 	var query: String = "name = '%s' and trashed = false" % REMOTE_FILE_NAME
-	var url: String = DRIVE_FILES_URL + "?spaces=appDataFolder&q=%s&fields=files(id,name,md5Checksum,modifiedTime,appProperties)" % query.uri_encode()
+	var url: String = (
+		DRIVE_FILES_URL
+		+ (
+			"?spaces=appDataFolder&q=%s&fields=files(id,name,md5Checksum,modifiedTime,appProperties)"
+			% query.uri_encode()
+		)
+	)
 	var reply: Dictionary = await _http_json(HTTPClient.METHOD_GET, url, _auth_headers())
 	if reply.has("offline"):
 		return {"offline": true}
@@ -675,6 +755,7 @@ func check_remote() -> Dictionary:
 		"modified_time": String(file_info.get("modifiedTime", "")),
 		"revision": int(app_props.get("jujutsu_revision", 0)),
 	}
+
 
 ## Baixa o save do Drive e devolve o Dictionary. Devolve {} se falhar
 ## ou se o conteúdo não for um JSON válido.
@@ -700,6 +781,7 @@ func download_state() -> Dictionary:
 		return {}
 	var data: Variant = JSON.parse_string(text)
 	return data if data is Dictionary else {}
+
 
 ## Envia o save para o Drive. Cria o arquivo na primeira vez e atualiza
 ## nas seguintes, gravando a revisão nova nas appProperties.
@@ -731,12 +813,19 @@ func _upload_to_drive(state: Dictionary) -> bool:
 		var body: PackedByteArray = _multipart_body(JSON.stringify(metadata), save_json)
 		var create_headers: PackedStringArray = _auth_headers()
 		create_headers.append("Content-Type: multipart/related; boundary=jujutsu-boundary")
-		err = http.request_raw(DRIVE_UPLOAD_URL + "?uploadType=multipart", create_headers, HTTPClient.METHOD_POST, body)
+		err = http.request_raw(
+			DRIVE_UPLOAD_URL + "?uploadType=multipart", create_headers, HTTPClient.METHOD_POST, body
+		)
 	else:
 		# Atualizar: só o conteúdo (os metadados já existem).
 		var update_headers: PackedStringArray = _auth_headers()
 		update_headers.append("Content-Type: application/json")
-		err = http.request(DRIVE_UPLOAD_URL + "/" + file_id + "?uploadType=media", update_headers, HTTPClient.METHOD_PATCH, save_json)
+		err = http.request(
+			DRIVE_UPLOAD_URL + "/" + file_id + "?uploadType=media",
+			update_headers,
+			HTTPClient.METHOD_PATCH,
+			save_json
+		)
 	if err != OK:
 		http.queue_free()
 		return false
@@ -752,6 +841,7 @@ func _upload_to_drive(state: Dictionary) -> bool:
 	_meta["remote_md5"] = String(reply.get("md5Checksum", ""))
 	_save_meta()
 	return true
+
 
 func _multipart_body(metadata_json: String, media_json: String) -> PackedByteArray:
 	var boundary: String = "jujutsu-boundary"
@@ -770,15 +860,23 @@ func _multipart_body(metadata_json: String, media_json: String) -> PackedByteArr
 # Utilidades: HTTP, JSON, OAuth PKCE
 # ---------------------------------------------------------------------------
 
+
 func _new_http_request() -> HTTPRequest:
 	var http: HTTPRequest = HTTPRequest.new()
 	http.timeout = 30.0
 	add_child(http)
 	return http
 
+
 ## Requisição HTTP que devolve um Dictionary. Em falha de rede devolve
 ## {"offline": true}; em erro HTTP devolve {"error": String}.
-func _http_json(method: int, url: String, headers: PackedStringArray = [], body: String = "", content_type: String = "application/json") -> Dictionary:
+func _http_json(
+	method: int,
+	url: String,
+	headers: PackedStringArray = [],
+	body: String = "",
+	content_type: String = "application/json"
+) -> Dictionary:
 	var http: HTTPRequest = _new_http_request()
 	var all_headers: PackedStringArray = headers.duplicate()
 	if body != "":
@@ -798,9 +896,12 @@ func _http_json(method: int, url: String, headers: PackedStringArray = [], body:
 	if not data is Dictionary:
 		return {"error": "Resposta inesperada do servidor (HTTP %d)." % status_code}
 	if status_code < 200 or status_code >= 300:
-		var message: String = String(data.get("error_description", data.get("error", "Erro HTTP %d." % status_code)))
+		var message: String = String(
+			data.get("error_description", data.get("error", "Erro HTTP %d." % status_code))
+		)
 		return {"error": message}
 	return data
+
 
 func _random_verifier() -> String:
 	var chars: String = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
@@ -808,6 +909,7 @@ func _random_verifier() -> String:
 	for i in range(64):
 		out += chars.substr(_rng.randi_range(0, chars.length() - 1), 1)
 	return out
+
 
 ## Monta um corpo application/x-www-form-urlencoded a partir de um
 ## Dictionary (usado no endpoint de token do Google).
@@ -817,9 +919,11 @@ func _form_encode(params: Dictionary) -> String:
 		parts.append(String(key).uri_encode() + "=" + String(params[key]).uri_encode())
 	return "&".join(parts)
 
+
 func _code_challenge(verifier: String) -> String:
 	var digest: PackedByteArray = verifier.sha256_buffer()
 	return _base64url(digest)
+
 
 func _base64url(data: PackedByteArray) -> String:
 	var encoded: String = Marshalls.raw_to_base64(data)
@@ -827,6 +931,7 @@ func _base64url(data: PackedByteArray) -> String:
 	while encoded.ends_with("="):
 		encoded = encoded.substr(0, encoded.length() - 1)
 	return encoded
+
 
 func _load_json_file(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -838,6 +943,7 @@ func _load_json_file(path: String) -> Dictionary:
 	file.close()
 	var data: Variant = JSON.parse_string(text)
 	return data if data is Dictionary else {}
+
 
 func _write_json_file(path: String, data: Dictionary) -> bool:
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)

@@ -2,7 +2,7 @@
 
 Data: 2026-12-15. Tarefa do backlog: "lint verde ou exceções
 justificadas; config e reformatação em PRs separados" (dep: JUJ-3,
-concluída). Esta é a **PR 1 (config + CI)**; a reformatação vem em PR
+concluída). A **PR 1 (config + CI)** foi a #11; a reformatação veio na PR 2,
 separada, como manda o aceite, para o diff mecânico não esconder a
 decisão de configuração.
 
@@ -68,3 +68,27 @@ sozinho) e `gdlint scripts tests`. Permissões continuam só
    `gdlintrc` e adicionar `gdformat --check scripts tests` ao job.
 4. Validar com o job `validar` existente (import, testes de lógica e
    smoke headless) antes do merge.
+
+## PR 2 — reformatação (conclusão da JUJ-8)
+
+- `gdformat scripts tests` nos 14 arquivos (diff mecânico:
+  espaçamento, quebra de linhas longas, linhas em branco entre
+  funções).
+- Correções manuais mínimas para reativar as regras temporárias:
+  consts de toque do `arena.gd` movidas para junto das outras consts;
+  sinais/enum do `cloud_save.gd` antes dos preloads; 4 strings longas
+  divididas por concatenação com texto final idêntico (3 descrições
+  em `spells.gd` e a query OAuth em `cloud_save.gd` — nesta, a
+  divisão exigiu variável intermediária para o operador `%` continuar
+  valendo para a query inteira).
+- `gdlintrc` final: `max-line-length` e `class-definitions-order`
+  reativadas; restam desativadas só `max-public-methods` e
+  `max-returns` (estruturais, acima) e `max-file-lines` elevado para
+  1200, porque o `arena.gd` formatado tem 1184 linhas (era 932
+  compactas) — teto justo: crescer além disso exige fatiar.
+- CI: job `lint` ganhou `gdformat --check scripts tests`.
+- Conferência de equivalência: literais de string e números de cada
+  arquivo comparados antes/depois — só mudaram as 4 strings divididas
+  de propósito, com concatenação idêntica ao original. O job
+  `validar` (import, testes de lógica, smoke headless) é a prova de
+  comportamento.

@@ -51,6 +51,7 @@ const BOSS_TEXTURES := ["boss_1", "boss_2"]
 
 var _cache: Dictionary = {}
 
+
 ## Carrega um sprite pelo nome ("yuji", "enemy_1", "npc_gojo", ...). Devolve a
 ## Texture2D ou null se o arquivo nao existir / nao carregar.
 func get_texture(sprite_name: String) -> Texture2D:
@@ -62,11 +63,13 @@ func get_texture(sprite_name: String) -> Texture2D:
 	_cache[sprite_name] = tex
 	return tex
 
+
 ## Sprite do inimigo pelo tipo da arena (0..5).
 func enemy_texture(enemy_type: int) -> Texture2D:
 	if enemy_type < 0 or enemy_type >= ENEMY_TEXTURES.size():
 		return null
 	return get_texture(ENEMY_TEXTURES[enemy_type])
+
 
 ## Sprite do chefe pelo indice (0 ou 1).
 func boss_texture(boss_index: int) -> Texture2D:
@@ -74,12 +77,14 @@ func boss_texture(boss_index: int) -> Texture2D:
 		return null
 	return get_texture(BOSS_TEXTURES[boss_index])
 
+
 ## Sprite do NPC pelo id ("gojo", "takuma", "nanami", "aoi").
 ## Devolve null se nao houver textura para esse NPC (fallback geometrico).
 func npc_texture(npc_id: String) -> Texture2D:
 	if not NPC_TEXTURES.has(npc_id):
 		return null
 	return get_texture(String(NPC_TEXTURES[npc_id]))
+
 
 ## Carrega todos os sprites de uma vez (chamar no _ready da arena).
 ## Devolve quantos carregaram (esperado: 13).
@@ -90,6 +95,7 @@ func preload_all() -> int:
 			ok += 1
 	return ok
 
+
 ## Desenha um sprite centrado na posicao, no tamanho original 48x48.
 ## Se a textura for null, nao desenha nada (a arena usa o fallback).
 ## Uso dentro de _draw(): PixelArt.draw_sprite(self, pos, tex)
@@ -98,11 +104,18 @@ static func draw_sprite(canvas: CanvasItem, at: Vector2, tex: Texture2D) -> void
 		return
 	canvas.draw_texture_rect(tex, Rect2(at - SPRITE_SIZE / 2, SPRITE_SIZE), false)
 
+
 ## Desenha com espelho horizontal (olhar para a esquerda/direita).
 ## draw_offset e o deslocamento que a arena ja usa no _draw()
 ## (em arena.gd e -camera): ele e reaplicado no final para nao
 ## quebrar o desenho do resto da cena. Sem ele, o padrao e ZERO.
-static func draw_sprite_flipped(canvas: CanvasItem, at: Vector2, tex: Texture2D, flip_h: bool, draw_offset: Vector2 = Vector2.ZERO) -> void:
+static func draw_sprite_flipped(
+	canvas: CanvasItem,
+	at: Vector2,
+	tex: Texture2D,
+	flip_h: bool,
+	draw_offset: Vector2 = Vector2.ZERO
+) -> void:
 	if tex == null:
 		return
 	canvas.draw_set_transform(at + draw_offset, 0.0, Vector2(-1.0 if flip_h else 1.0, 1.0))

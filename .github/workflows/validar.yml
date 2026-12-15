@@ -74,3 +74,6 @@ jobs:
 
       - name: Lint GDScript (gdlint)
         run: gdlint scripts tests
+
+      - name: Formato GDScript (gdformat)
+        run: gdformat --check scripts tests

@@ -17,68 +17,146 @@ extends RefCounted
 ## Nível de feitiço (s.spell_level): sobe com skill_points, como na 0.0.3.
 
 const DOMAIN_CHORD_WINDOW := 0.25  ## segundos: L2+R2 juntos = domínio
-const BLACK_FLASH_MIN := 0.08     ## janela de timing (igual a arena.gd)
+const BLACK_FLASH_MIN := 0.08  ## janela de timing (igual a arena.gd)
 const BLACK_FLASH_MAX := 0.22
-const MAX_SLOTS := 4               ## 4 atalhos equipáveis no controle
+const MAX_SLOTS := 4  ## 4 atalhos equipáveis no controle
 
 ## Tabela dos 8 feitiços. Campos:
 ## id, nome, descricao, ea (custo), recarga (s), nivel (desbloqueio),
 ## tipo, mult (dano), alcance, duracao (s, buff/efeito), cura, dano_dot.
 const SPELLS := [
 	{
-		"id": "divergent", "nome": "Punho Divergente",
+		"id": "divergent",
+		"nome": "Punho Divergente",
 		"descricao": "Soco com impacto duplo: o segundo golpe chega atrasado e atravessa a defesa.",
-		"ea": 10, "recarga": 0.55, "nivel": 1, "tipo": "golpe",
-		"mult": 0.0, "alcance": 76.0, "duracao": 0.0, "cura": 0, "dano_dot": 0,
+		"ea": 10,
+		"recarga": 0.55,
+		"nivel": 1,
+		"tipo": "golpe",
+		"mult": 0.0,
+		"alcance": 76.0,
+		"duracao": 0.0,
+		"cura": 0,
+		"dano_dot": 0,
 		"atalho": "L1 (habilidade 1)",
 	},
 	{
-		"id": "reinforce", "nome": "Reforço Amaldiçoado",
+		"id": "reinforce",
+		"nome": "Reforço Amaldiçoado",
 		"descricao": "Cobre o corpo de energia amaldiçoada: +40% de dano por 6 s.",
-		"ea": 12, "recarga": 6.0, "nivel": 2, "tipo": "buff",
-		"mult": 1.4, "alcance": 0.0, "duracao": 6.0, "cura": 0, "dano_dot": 0,
+		"ea": 12,
+		"recarga": 6.0,
+		"nivel": 2,
+		"tipo": "buff",
+		"mult": 1.4,
+		"alcance": 0.0,
+		"duracao": 6.0,
+		"cura": 0,
+		"dano_dot": 0,
 		"atalho": "R1 (habilidade 2)",
 	},
 	{
-		"id": "black_flash", "nome": "Black Flash",
-		"descricao": "Golpe no instante exato do combo (janela 0.08–0.22 s): 2.5x de dano. Não gasta EA e não tem botão próprio.",
-		"ea": 0, "recarga": 0.0, "nivel": 3, "tipo": "timing",
-		"mult": 2.5, "alcance": 48.0, "duracao": 0.0, "cura": 0, "dano_dot": 0,
+		"id": "black_flash",
+		"nome": "Black Flash",
+		"descricao":
+		(
+			"Golpe no instante exato do combo (janela 0.08–0.22 s): 2.5x de dano. "
+			+ "Não gasta EA e não tem botão próprio."
+		),
+		"ea": 0,
+		"recarga": 0.0,
+		"nivel": 3,
+		"tipo": "timing",
+		"mult": 2.5,
+		"alcance": 48.0,
+		"duracao": 0.0,
+		"cura": 0,
+		"dano_dot": 0,
 		"atalho": "Sem botão — acerte o ataque no tempo certo",
 	},
 	{
-		"id": "reverse", "nome": "Técnica Reversa",
+		"id": "reverse",
+		"nome": "Técnica Reversa",
 		"descricao": "Energia positiva que fecha os ferimentos: recupera 50% do HP máximo.",
-		"ea": 20, "recarga": 12.0, "nivel": 4, "tipo": "cura",
-		"mult": 0.0, "alcance": 0.0, "duracao": 0.0, "cura": 50, "dano_dot": 0,
+		"ea": 20,
+		"recarga": 12.0,
+		"nivel": 4,
+		"tipo": "cura",
+		"mult": 0.0,
+		"alcance": 0.0,
+		"duracao": 0.0,
+		"cura": 50,
+		"dano_dot": 0,
 		"atalho": "L2 (habilidade 3)",
 	},
 	{
-		"id": "soul", "nome": "Ataque à Alma",
-		"descricao": "Golpe que atinge a alma do inimigo: 2.0x de dano e ignora metade da defesa (efeito fixo no jogo).",
-		"ea": 15, "recarga": 4.0, "nivel": 5, "tipo": "golpe",
-		"mult": 2.0, "alcance": 64.0, "duracao": 0.0, "cura": 0, "dano_dot": 0,
+		"id": "soul",
+		"nome": "Ataque à Alma",
+		"descricao":
+		(
+			"Golpe que atinge a alma do inimigo: 2.0x de dano e ignora metade "
+			+ "da defesa (efeito fixo no jogo)."
+		),
+		"ea": 15,
+		"recarga": 4.0,
+		"nivel": 5,
+		"tipo": "golpe",
+		"mult": 2.0,
+		"alcance": 64.0,
+		"duracao": 0.0,
+		"cura": 0,
+		"dano_dot": 0,
 		"atalho": "R2 (habilidade 4)",
 	},
 	{
-		"id": "blood", "nome": "Manipulação de Sangue",
-		"descricao": "Lâmina de sangue que corta e deixa sangrando: 1.2x de dano na hora + sangramento por 5 s.",
-		"ea": 18, "recarga": 8.0, "nivel": 7, "tipo": "sangramento",
-		"mult": 1.2, "alcance": 90.0, "duracao": 5.0, "cura": 0, "dano_dot": 6,
+		"id": "blood",
+		"nome": "Manipulação de Sangue",
+		"descricao":
+		"Lâmina de sangue que corta e deixa sangrando: 1.2x de dano na hora + sangramento por 5 s.",
+		"ea": 18,
+		"recarga": 8.0,
+		"nivel": 7,
+		"tipo": "sangramento",
+		"mult": 1.2,
+		"alcance": 90.0,
+		"duracao": 5.0,
+		"cura": 0,
+		"dano_dot": 6,
 		"atalho": "L1 (habilidade 1) — troca com Punho Divergente",
 	},
 	{
-		"id": "shrine", "nome": "Santuário Malevolente",
-		"descricao": "Onda de energia em área ao redor de Yuji: 1.8x de dano em todos os inimigos num raio de 120.",
-		"ea": 30, "recarga": 15.0, "nivel": 9, "tipo": "area",
-		"mult": 1.8, "alcance": 120.0, "duracao": 0.0, "cura": 0, "dano_dot": 0,
+		"id": "shrine",
+		"nome": "Santuário Malevolente",
+		"descricao":
+		"Onda de energia em área ao redor de Yuji: 1.8x de dano em todos os inimigos num raio de 120.",
+		"ea": 30,
+		"recarga": 15.0,
+		"nivel": 9,
+		"tipo": "area",
+		"mult": 1.8,
+		"alcance": 120.0,
+		"duracao": 0.0,
+		"cura": 0,
+		"dano_dot": 0,
 		"atalho": "R2 (habilidade 4) — troca com Ataque à Alma",
 	},
 	{
-		"id": "domain", "nome": "Expansão de Domínio",
-		"descricao": "Domínio de Yuji: por 10 s, todos os golpes dão 2.0x de dano e inimigos próximos sofrem 1.5x. Custo alto, recarga longa.",
-		"ea": 50, "recarga": 60.0, "nivel": 12, "tipo": "dominio",
-		"mult": 2.0, "alcance": 160.0, "duracao": 10.0, "cura": 0, "dano_dot": 0,
+		"id": "domain",
+		"nome": "Expansão de Domínio",
+		"descricao":
+		(
+			"Domínio de Yuji: por 10 s, todos os golpes dão 2.0x de dano e "
+			+ "inimigos próximos sofrem 1.5x. Custo alto, recarga longa."
+		),
+		"ea": 50,
+		"recarga": 60.0,
+		"nivel": 12,
+		"tipo": "dominio",
+		"mult": 2.0,
+		"alcance": 160.0,
+		"duracao": 10.0,
+		"cura": 0,
+		"dano_dot": 0,
 		"atalho": "L2 + R2 juntos (acorde, janela de 0.25 s)",
 	},
 ]
@@ -178,9 +256,13 @@ static func cast(spell_id: String, s: Dictionary, cooldowns: Dictionary) -> Dict
 	s.ea = int(s.ea) - int(spell.ea)
 	cooldowns[spell.id] = float(spell.recarga)
 	var effect: Dictionary = {
-		"id": spell.id, "nome": spell.nome, "tipo": spell.tipo,
-		"mult": float(spell.mult), "alcance": float(spell.alcance),
-		"duracao": float(spell.duracao), "dano_dot": int(spell.dano_dot),
+		"id": spell.id,
+		"nome": spell.nome,
+		"tipo": spell.tipo,
+		"mult": float(spell.mult),
+		"alcance": float(spell.alcance),
+		"duracao": float(spell.duracao),
+		"dano_dot": int(spell.dano_dot),
 		"cura_pct": int(spell.cura),
 	}
 	# Punho Divergente cresce com o nível de feitiço (igual a arena.gd).
