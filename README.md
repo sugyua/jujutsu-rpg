@@ -18,6 +18,9 @@ Protótipo jogável em Godot: arena, combate, progressão e gráficos
 provisórios. O iPhone é a plataforma prioritária; o Windows é o alvo
 secundário.
 
+Para mexer nos dados do jogo (stats, itens, inimigos, mapas, missões,
+NPCs e feitiços), veja [docs/dados-do-jogo.md](docs/dados-do-jogo.md).
+
 ## Como instalar (iPhone)
 
 Instale pela loja Sugyua Store (SideStore): versão **0.0.5**.
