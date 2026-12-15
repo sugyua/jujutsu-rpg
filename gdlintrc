@@ -1,13 +1,13 @@
 # JUJ-8: configuracao do gdlint (gdtoolkit 4.8.0, fixado no CI).
-# Todas as regras padrao valem, exceto as quatro abaixo, cada uma
-# justificada em docs/juj-8-lint-format-2026-12-15.md:
-# - max-line-length e class-definitions-order: saem na PR de
-#   reformatacao (gdformat), separada desta por desenho da tarefa.
+# Todas as regras padrao valem, exceto as justificadas em
+# docs/juj-8-lint-format-2026-12-15.md:
 # - max-public-methods e max-returns: arena.gd/cloud_save.gd sao
 #   modulos grandes por desenho atual; quebrar e refatoracao propria,
 #   nao lint. Revisitar se esses arquivos forem fatiados.
+# - max-file-lines elevado de 1000 para 1200: arena.gd tem 1184
+#   linhas apos a reformatacao do gdformat (era 932 compactas).
+#   Teto justo de proposito: crescer alem disso exige fatiar.
 disable:
-  - max-line-length
-  - class-definitions-order
   - max-public-methods
   - max-returns
+max-file-lines: 1200
