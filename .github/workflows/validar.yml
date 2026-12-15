@@ -5,6 +5,7 @@ name: Validar (headless)
 # sem display, com o Godot fixado na versao do projeto (4.4.1).
 # JUJ-8: job lint separado roda o gdlint (gdtoolkit fixado) com a
 # configuracao da raiz (gdlintrc); ver docs/juj-8-lint-format-2026-12-15.md.
+# JUJ-9: smoke de todas as cenas (tests/test_cenas.gd).
 # Nao exporta nem publica nada; exportacao continua nos workflows
 # native-windows/native-ios/publish-*.
 
@@ -58,6 +59,14 @@ jobs:
           set -eo pipefail
           "$GODOT" --headless --path . --quit-after 120 2>&1 | tee /tmp/smoke.log
           ! grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/smoke.log
+
+      - name: Smoke test de cenas (todas, JUJ-9)
+        shell: bash
+        run: |
+          set -eo pipefail
+          "$GODOT" --headless --path . --script res://tests/test_cenas.gd 2>&1 | tee /tmp/cenas.log
+          ! grep -E 'SCRIPT ERROR:|Parse Error:|^ERRO ' /tmp/cenas.log
+          grep -c '^OK ' /tmp/cenas.log
 
   lint:
     runs-on: ubuntu-latest
