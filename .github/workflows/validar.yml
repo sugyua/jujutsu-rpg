@@ -6,6 +6,8 @@ name: Validar (headless)
 # JUJ-8: job lint separado roda o gdlint (gdtoolkit fixado) com a
 # configuracao da raiz (gdlintrc); ver docs/juj-8-lint-format-2026-12-15.md.
 # JUJ-9: smoke de todas as cenas (tests/test_cenas.gd).
+# JUJ-10: trava de export presets sem segredos (tools/check_export_presets.py)
+# no job lint; roteiro de build em docs/juj-10-export-presets-2026-12-15.md.
 # Nao exporta nem publica nada; exportacao continua nos workflows
 # native-windows/native-ios/publish-*.
 
@@ -80,6 +82,9 @@ jobs:
 
       - name: Instalar gdtoolkit (fixado)
         run: pip install 'gdtoolkit==4.8.0'
+
+      - name: Export presets sem segredos (JUJ-10)
+        run: python3 tools/check_export_presets.py
 
       - name: Lint GDScript (gdlint)
         run: gdlint scripts tests
