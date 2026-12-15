@@ -55,6 +55,10 @@ func _listar_cenas() -> Array[String]:
 
 
 func _abrir_cena(caminho: String) -> void:
+	var faltando := _dependencias_faltando(caminho)
+	if not faltando.is_empty():
+		_registrar_erro(caminho, "dependencia inexistente: " + ", ".join(faltando))
+		return
 	var recurso: Resource = load(caminho)
 	if recurso == null or not recurso is PackedScene:
 		_registrar_erro(caminho, "nao carregou como PackedScene")
@@ -76,3 +80,21 @@ func _registrar_erro(caminho: String, motivo: String) -> void:
 	_falhas += 1
 	_indice += 1
 	print("ERRO ", caminho, ": ", motivo)
+
+
+# O Godot carrega um .tscn com ext_resource quebrado sem falhar: a cena
+# instancia sem o script e o smoke passaria. Conferir os caminhos
+# res:// declarados no texto da cena fecha esse buraco (prova negativa
+# da JUJ-9: cena com script inexistente passou no CI antes disto).
+func _dependencias_faltando(caminho: String) -> Array[String]:
+	var faltando: Array[String] = []
+	var arquivo := FileAccess.open(caminho, FileAccess.READ)
+	if arquivo == null:
+		return [caminho]
+	var regex := RegEx.new()
+	regex.compile('path="(res://[^"]+)"')
+	for achado in regex.search_all(arquivo.get_as_text()):
+		var dependencia := achado.get_string(1)
+		if not ResourceLoader.exists(dependencia):
+			faltando.append(dependencia)
+	return faltando
