@@ -3,6 +3,8 @@ name: Validar (headless)
 # JUJ-3: validacao automatica em PR e push na main.
 # Importa o projeto, roda os testes de logica e sobe a cena principal
 # sem display, com o Godot fixado na versao do projeto (4.4.1).
+# JUJ-8: job lint separado roda o gdlint (gdtoolkit fixado) com a
+# configuracao da raiz (gdlintrc); ver docs/juj-8-lint-format-2026-12-15.md.
 # Nao exporta nem publica nada; exportacao continua nos workflows
 # native-windows/native-ios/publish-*.
 
@@ -56,3 +58,19 @@ jobs:
           set -eo pipefail
           "$GODOT" --headless --path . --quit-after 120 2>&1 | tee /tmp/smoke.log
           ! grep -E 'SCRIPT ERROR:|Parse Error:' /tmp/smoke.log
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar gdtoolkit (fixado)
+        run: pip install 'gdtoolkit==4.8.0'
+
+      - name: Lint GDScript (gdlint)
+        run: gdlint scripts tests
