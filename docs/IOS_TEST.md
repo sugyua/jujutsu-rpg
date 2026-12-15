@@ -30,6 +30,11 @@ iOS é a plataforma primária de validação; Windows permanece suportado e buil
 4. Mantenha o mesmo identificador efetivo e conta ao atualizar; não desinstale antes de fazer backup.
 
 ## Checklist de aparelho físico
+
+Roteiro completo passa/falha (instalação, toque, controle, save,
+desempenho/térmico e registro do resultado):
+[checklist-teste-fisico-ios.md](checklist-teste-fisico-ios.md).
+Resumo:
 - [ ] Abrir sem crash, modo paisagem, HUD inteiro sem corte.
 - [ ] Conectar GameSir X5 Lite; movimento, A, B, X, Y, LB/RB, RS e Menu.
 - [ ] Derrotar inimigo, recolher ouro/loot, subir nível e equipar item.
