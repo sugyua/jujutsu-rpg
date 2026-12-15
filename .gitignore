@@ -47,12 +47,16 @@ mono_crash.*.json
 *.jks
 *.p12
 *.pem
+*.key
+*.cer
 *.mobileprovision
 *.provisionprofile
 .env
 .env.*
 !.env.example
 credentials*.json
+# Credenciais de exportacao do Godot 4 (senhas/chaves; ja coberto por /.godot/)
+export_credentials.cfg
 
 # --- Ferramentas locais (tools/make_sprites.py) ---
 __pycache__/
