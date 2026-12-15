@@ -25,18 +25,18 @@ const MIX_BUFFER := 2048
 ## frequência final (deslize), duração e volume.
 ## tipo: "sine" (tom limpo), "noise" (ruído, para impacto), "square" (áspero).
 const SFX := {
-	"attack":      {"tipo": "noise",  "f0": 900.0,  "f1": 200.0,  "dur": 0.12, "vol": 0.5},
-	"heavy":       {"tipo": "noise",  "f0": 500.0,  "f1": 90.0,   "dur": 0.22, "vol": 0.7},
-	"hit":         {"tipo": "sine",   "f0": 220.0,  "f1": 110.0,  "dur": 0.10, "vol": 0.6},
-	"dodge":       {"tipo": "noise",  "f0": 1400.0, "f1": 600.0,  "dur": 0.14, "vol": 0.3},
-	"black_flash": {"tipo": "square", "f0": 880.0,  "f1": 110.0,  "dur": 0.35, "vol": 0.8},
-	"spell":       {"tipo": "sine",   "f0": 330.0,  "f1": 990.0,  "dur": 0.30, "vol": 0.5},
-	"heal":        {"tipo": "sine",   "f0": 523.0,  "f1": 784.0,  "dur": 0.40, "vol": 0.5},
-	"level_up":    {"tipo": "sine",   "f0": 523.0,  "f1": 1046.0, "dur": 0.50, "vol": 0.6},
-	"potion":      {"tipo": "sine",   "f0": 660.0,  "f1": 440.0,  "dur": 0.20, "vol": 0.4},
-	"domain":      {"tipo": "square", "f0": 110.0,  "f1": 440.0,  "dur": 0.80, "vol": 0.7},
-	"ui":          {"tipo": "sine",   "f0": 880.0,  "f1": 880.0,  "dur": 0.06, "vol": 0.3},
-	"error":       {"tipo": "square", "f0": 160.0,  "f1": 120.0,  "dur": 0.15, "vol": 0.4},
+	"attack": {"tipo": "noise", "f0": 900.0, "f1": 200.0, "dur": 0.12, "vol": 0.5},
+	"heavy": {"tipo": "noise", "f0": 500.0, "f1": 90.0, "dur": 0.22, "vol": 0.7},
+	"hit": {"tipo": "sine", "f0": 220.0, "f1": 110.0, "dur": 0.10, "vol": 0.6},
+	"dodge": {"tipo": "noise", "f0": 1400.0, "f1": 600.0, "dur": 0.14, "vol": 0.3},
+	"black_flash": {"tipo": "square", "f0": 880.0, "f1": 110.0, "dur": 0.35, "vol": 0.8},
+	"spell": {"tipo": "sine", "f0": 330.0, "f1": 990.0, "dur": 0.30, "vol": 0.5},
+	"heal": {"tipo": "sine", "f0": 523.0, "f1": 784.0, "dur": 0.40, "vol": 0.5},
+	"level_up": {"tipo": "sine", "f0": 523.0, "f1": 1046.0, "dur": 0.50, "vol": 0.6},
+	"potion": {"tipo": "sine", "f0": 660.0, "f1": 440.0, "dur": 0.20, "vol": 0.4},
+	"domain": {"tipo": "square", "f0": 110.0, "f1": 440.0, "dur": 0.80, "vol": 0.7},
+	"ui": {"tipo": "sine", "f0": 880.0, "f1": 880.0, "dur": 0.06, "vol": 0.3},
+	"error": {"tipo": "square", "f0": 160.0, "f1": 120.0, "dur": 0.15, "vol": 0.4},
 }
 
 ## Trilha: progressão original Lá menor – Fá maior – Dó maior – Sol maior.
@@ -51,9 +51,9 @@ const MUSIC_CHORDS := [
 const CHORD_SECONDS := 2.0
 const MUSIC_VOLUME := 0.25  ## trilha mais baixa que os efeitos
 
-var enabled: bool = false         ## DESLIGADO por padrão
-var music_enabled: bool = false   ## DESLIGADO por padrão
-var volume: float = 0.7           ## 0.0 a 1.0 (só vale quando ligado)
+var enabled: bool = false  ## DESLIGADO por padrão
+var music_enabled: bool = false  ## DESLIGADO por padrão
+var volume: float = 0.7  ## 0.0 a 1.0 (só vale quando ligado)
 var _sfx_player: AudioStreamPlayer
 var _music_player: AudioStreamPlayer
 var _music_playback: AudioStreamGeneratorPlayback
