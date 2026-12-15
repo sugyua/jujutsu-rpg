@@ -122,7 +122,9 @@ func _initialize() -> void:
 
 	# --- Áudio: tabelas e geração em código ---
 	check(Audio.SFX.size() == 12, "12 efeitos sonoros")
-	for key in ["attack", "hit", "dodge", "black_flash", "spell", "heal", "level_up", "domain", "ui"]:
+	for key in [
+		"attack", "hit", "dodge", "black_flash", "spell", "heal", "level_up", "domain", "ui"
+	]:
 		check(Audio.SFX.has(key), "efeito presente: " + key)
 	check(Audio.MUSIC_CHORDS.size() == 4, "trilha com 4 acordes")
 	for chord in Audio.MUSIC_CHORDS:
