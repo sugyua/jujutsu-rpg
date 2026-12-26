@@ -865,8 +865,15 @@ func _draw() -> void:
 		return
 	draw_set_transform(-camera)
 	draw_rect(Rect2(Vector2.ZERO, map_size), Maps.ground_color(map_id))
-	for y in range(0, int(map_size.y), 32):
-		for x in range(0, int(map_size.x), 32):
+	# Performance (25/12/2026): so desenha a area da camera + margem
+	# (antes: mapa inteiro, ate 1000 celulas/quadro). Visual identico.
+	var view_rect := Rect2(camera, VIEW).grow(64)
+	var grid_x0 := maxi(0, int(view_rect.position.x) / 32 * 32)
+	var grid_y0 := maxi(0, int(view_rect.position.y) / 32 * 32)
+	var grid_x1 := mini(int(map_size.x), int(view_rect.end.x) + 32)
+	var grid_y1 := mini(int(map_size.y), int(view_rect.end.y) + 32)
+	for y in range(grid_y0, grid_y1, 32):
+		for x in range(grid_x0, grid_x1, 32):
 			if (x / 32 + y / 32) % 2 == 0:
 				draw_rect(Rect2(Vector2(x, y), Vector2(32, 32)), Color("35414b"))
 			draw_rect(Rect2(Vector2(x, y), Vector2(32, 32)), Color("29343d"), false, 1)
@@ -874,15 +881,21 @@ func _draw() -> void:
 	label_at(camp_pos + Vector2(-52, -24), "ACAMPAMENTO", 11, Color("a4e6b6"))
 	label_at(camp_pos + Vector2(-42, 34), "Y / △ Comércio", 10)
 	for wall in walls:
+		if not view_rect.intersects(wall):
+			continue
 		draw_rect(wall, Color("202934"))
 		draw_rect(wall.grow(-5), Color("515d68"), false, 2)
 	for portal in Maps.portals_for(map_id):
 		var pp: Vector2 = portal.pos
+		if not view_rect.has_point(pp):
+			continue
 		draw_circle(pp, 18, Color("67a9ff"))
 		draw_circle(pp, 18, Color("e2ecff"), false, 2)
 		label_at(pp + Vector2(-30, 32), String(portal.label), 10, Color("a9c8ff"))
 	for n in NPCs.for_map(map_id):
 		var np: Vector2 = n.pos
+		if not view_rect.has_point(np):
+			continue
 		var npc_tex: Texture2D = pixel_art.npc_texture(String(n.id)) if pixel_art != null else null
 		if npc_tex != null:
 			PixelArt.draw_sprite(self, np, npc_tex)
@@ -890,7 +903,7 @@ func _draw() -> void:
 			sprite(np, Color("3f6b4f"), Color("e8d27a"))
 		label_at(np + Vector2(-24, 28), String(n.name), 10, Color("ffe9a8"))
 	for enemy in enemies:
-		if int(enemy.hp) <= 0:
+		if int(enemy.hp) <= 0 or not view_rect.has_point(enemy.pos):
 			continue
 		var p: Vector2 = enemy.pos
 		var kind: int = int(enemy.type)
@@ -920,7 +933,7 @@ func _draw() -> void:
 			10
 		)
 	for boss in bosses:
-		if int(boss.hp) <= 0:
+		if int(boss.hp) <= 0 or not view_rect.has_point(boss.pos):
 			continue
 		var bcol: Color = Bosses.get_boss(str(boss.id))["color"]
 		var boss_index: int = 0 if str(boss.id) == "mahito" else 1
@@ -932,6 +945,8 @@ func _draw() -> void:
 		bar(boss.pos + Vector2(-30, -32), 60, float(boss.hp) / float(boss.max), Color("ff667b"))
 		label_at(boss.pos + Vector2(-30, 28), str(boss.name) + " (CHEFE)", 11, Color("ff9db0"))
 	for d in drops:
+		if not view_rect.has_point(d.pos):
+			continue
 		var color: Color = Color("ffcd59") if d.kind == "gold" else Color("69d29c")
 		if d.kind == "item":
 			color = COLORS[int(d.value.tier)]
