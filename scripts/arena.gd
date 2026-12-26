@@ -865,11 +865,8 @@ func _draw() -> void:
 		return
 	draw_set_transform(-camera)
 	draw_rect(Rect2(Vector2.ZERO, map_size), Maps.ground_color(map_id))
-	# Performance (25/12/2026): so desenha o que a camera ve. Antes o
-	# quadriculado do mapa inteiro (ate 40x25 = 1000 celulas, ~1500
-	# draw_rect por quadro) era redesenhado a cada _physics_process,
-	# mesmo fora da tela de 640x360 (~240 celulas visiveis). A paridade
-	# do xadrez usa x/32 + y/32, entao o visual fica identico.
+	# Performance (25/12/2026): so desenha a area da camera + margem
+	# (antes: mapa inteiro, ate 1000 celulas/quadro). Visual identico.
 	var view_rect := Rect2(camera, VIEW).grow(64)
 	var grid_x0 := maxi(0, int(view_rect.position.x) / 32 * 32)
 	var grid_y0 := maxi(0, int(view_rect.position.y) / 32 * 32)
@@ -906,11 +903,9 @@ func _draw() -> void:
 			sprite(np, Color("3f6b4f"), Color("e8d27a"))
 		label_at(np + Vector2(-24, 28), String(n.name), 10, Color("ffe9a8"))
 	for enemy in enemies:
-		if int(enemy.hp) <= 0:
+		if int(enemy.hp) <= 0 or not view_rect.has_point(enemy.pos):
 			continue
 		var p: Vector2 = enemy.pos
-		if not view_rect.has_point(p):
-			continue
 		var kind: int = int(enemy.type)
 		# enemy_texture cobre kind 0-5; se um PNG faltar, devolve null e
 		# o desenho geometrico antigo continua (fallback).
@@ -938,9 +933,7 @@ func _draw() -> void:
 			10
 		)
 	for boss in bosses:
-		if int(boss.hp) <= 0:
-			continue
-		if not view_rect.has_point(boss.pos):
+		if int(boss.hp) <= 0 or not view_rect.has_point(boss.pos):
 			continue
 		var bcol: Color = Bosses.get_boss(str(boss.id))["color"]
 		var boss_index: int = 0 if str(boss.id) == "mahito" else 1
